@@ -93,7 +93,7 @@ class Driver:
 
 
 @contextlib.contextmanager
-def open_driver(command, log, capabilities=None, *, port=None, start=True):
+def open_driver(command, log, capabilities=None, *, port=None, start=True, servo=False):
     port = port if port is not None else free_port()
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("wb") as capture:
@@ -115,7 +115,10 @@ def open_driver(command, log, capabilities=None, *, port=None, start=True):
         finally:
             if driver.session and process.poll() is None:
                 try:
-                    driver.call("DELETE", f"/session/{driver.session}", timeout=5)
+                    route = f"/session/{driver.session}"
+                    if servo:
+                        route += "/servo/shutdown"
+                    driver.call("DELETE", route, timeout=5)
                 except (OSError, DriverError):
                     pass
             if process.poll() is None:

@@ -698,7 +698,7 @@ index 3c15aa8..dd12f69 100644
                      headed_window.handle_winit_app_event(state.clone(), app_event);
                  }
 diff --git a/ports/servoshell/desktop/gui.rs b/ports/servoshell/desktop/gui.rs
-index 84f78c9..3c05cd7 100644
+index 84f78c9..c5f03e5 100644
 --- a/ports/servoshell/desktop/gui.rs
 +++ b/ports/servoshell/desktop/gui.rs
 @@ -45,7 +45,6 @@ use euclid::{Length, Point2D, Rect, Scale, Size2D};
@@ -953,7 +953,7 @@ index 84f78c9..3c05cd7 100644
      }
  
      /// Returns true if a redraw is required after handling the provided event.
-@@ -804,6 +818,175 @@ impl Gui {
+@@ -804,6 +818,181 @@ impl Gui {
      }
  }
  
@@ -1116,6 +1116,12 @@ index 84f78c9..3c05cd7 100644
 +        });
 +    }
 +    ui.separator();
++    ui.menu_button("Cookies", |ui| {
++        if ui.button("Clear all cookies").clicked() {
++            state.servo().site_data_manager().clear_cookies(None);
++            ui.close();
++        }
++    });
 +    let mut experimental = state.experimental_preferences_enabled();
 +    if ui
 +        .checkbox(&mut experimental, "Experimental web features")
@@ -1895,3 +1901,99 @@ index 5304a0b..03fda1b 100644
 +    </main>
    </body>
  </html>
+diff --git a/support/windows/servoshell.wxs b/support/windows/servoshell.wxs
+index 9d3362f..539ed02 100644
+--- a/support/windows/servoshell.wxs
++++ b/support/windows/servoshell.wxs
+@@ -1,11 +1,11 @@
+ <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+-  <Bundle Name="ServoShell"
+-          Version="1.0"
+-          UpgradeCode="91b09c7e-6c0d-4166-b806-1dc724acf728">
++  <Bundle Name="Rust Browser"
++          Version="0.1.0"
++          UpgradeCode="eb3d9b74-b9f9-599f-8e16-d78155168247">
+ 
+     <Variable Name="InstallFolder"
+           Type="formatted"
+-          Value="[ProgramFiles64Folder]Servo\Servo Tech Demo"
++          Value="[ProgramFiles64Folder]Rust Browser\Browser"
+           bal:Overridable="yes" />
+ 
+     <BootstrapperApplication>
+@@ -18,7 +18,7 @@
+       <MsiPackage
+           SourceFile="Installer.msi"
+           Compressed="yes"
+-          DisplayName="ServoShell"
++          DisplayName="Rust Browser"
+           ForcePerMachine="yes">
+         <MsiProperty Name="INSTALLDIR" Value="[InstallFolder]" />
+       </MsiPackage>
+diff --git a/support/windows/servoshell.wxs.mako b/support/windows/servoshell.wxs.mako
+index a68f389..6c40c5d 100644
+--- a/support/windows/servoshell.wxs.mako
++++ b/support/windows/servoshell.wxs.mako
+@@ -1,26 +1,26 @@
+ <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+-  <Package Name="Servo Tech Demo"
+-           Manufacturer="The Servo Authors"
+-           UpgradeCode="060cd15d-eab1-4614-b438-3988e3efdcf1"
++  <Package Name="Rust Browser"
++           Manufacturer="Rust Browser contributors"
++           UpgradeCode="deaf5b0c-3c59-5238-85c8-cf16e6023f76"
+            Language="1033"
+            Codepage="1252"
+-           Version="0.8.0"
++           Version="0.1.0"
+            InstallerVersion="200">
+     <SummaryInformation Keywords="Installer"
+-                        Description="Servo Tech Demo Installer"
+-                        Manufacturer="The Servo Authors"/>
+-    <MajorUpgrade AllowDowngrades="yes"/>
++                        Description="Rust Browser Installer"
++                        Manufacturer="Rust Browser contributors"/>
++    <MajorUpgrade DowngradeErrorMessage="A newer version of Rust Browser is already installed."/>
+     <Media Id="1"
+            Cabinet="Servo.cab"
+            EmbedCab="yes"/>
+     <StandardDirectory Id="ProgramFiles64Folder">
+-      <Directory Id="Servo" Name="Servo">
+-        <Directory Id="INSTALLDIR" Name="Servo Tech Demo">
++      <Directory Id="Servo" Name="Rust Browser">
++        <Directory Id="INSTALLDIR" Name="Browser">
+             <Component Id="Servo"
+-                       Guid="95bcea71-78bb-4ec8-9766-44bc01443840"
++                       Guid="a196650a-187c-5d9f-861d-13c519ca4ded"
+                        Bitness="always64">
+               <File Id="ServoEXE"
+-                    Name="servoshell.exe"
++                    Name="rust-browser.exe"
+                     DiskId="1"
+                     Source="${windowize(exe_path)}\servoshell.exe"
+                     KeyPath="yes">
+@@ -34,18 +34,18 @@
+       </StandardDirectory>
+ 
+       <StandardDirectory Id="ProgramMenuFolder">
+-        <Directory Id="ProgramMenuDir" Name="Servo Tech Demo">
+-          <Component Id="ProgramMenuDir" Guid="e04737ce-16eb-4977-9b4c-ed2db8a5a77d">
++        <Directory Id="ProgramMenuDir" Name="Rust Browser">
++          <Component Id="ProgramMenuDir" Guid="0d690a8f-6e3b-50e4-88ab-9caaeea52042">
+             <RemoveFolder Id="ProgramMenuDir" On="both"/>
+             <RegistryValue Root="HKCU"
+-                           Key="Software\Servo\Servo Tech Demo"
++                           Key="Software\Rust Browser"
+                            Type="string"
+                            Value=""
+                            KeyPath="yes"/>
+-            <Shortcut Id="StartMenuServoTechDemo"
++            <Shortcut Id="StartMenuRustBrowser"
+               Directory="ProgramMenuDir"
+-              Name="Servo Tech Demo"
+-              Target="[INSTALLDIR]servoshell.exe"
++              Name="Rust Browser"
++              Target="[INSTALLDIR]rust-browser.exe"
+               WorkingDirectory="INSTALLDIR"
+               Icon="servoshell.exe"/>
+           </Component>

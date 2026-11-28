@@ -35,7 +35,8 @@ def main():
         executable = root / ("servoshell.exe" if windows else "servoshell")
         if not executable.is_file():
             parser.error("Servo packaging did not include the compiled executable.")
-        executable.rename(root / ("rust-browser.exe" if windows else "rust-browser"))
+        executable = executable.rename(root / ("rust-browser.exe" if windows else "rust-browser"))
+        subprocess.run([str(executable), "--version"], cwd=root, check=True, timeout=30)
         for filename in ("LICENSE", "THIRD_PARTY_NOTICES", "LIMITATIONS.md", "BUILD.md"):
             shutil.copyfile(ROOT / filename, root / filename)
         if not windows:
@@ -46,12 +47,17 @@ def main():
             root_dir=stage, base_dir="rust-browser",
         ))
 
-    with packaged.open("rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
-    packaged.with_name(packaged.name + ".sha256").write_text(
-        f"{digest}  {packaged.name}\n", encoding="ascii",
-    )
-    print(packaged)
+    artifacts = [packaged]
+    if windows:
+        artifacts.append(output / (stem + "-setup.exe"))
+        shutil.copyfile(upstream / "msi/ServoShell.exe", artifacts[-1])
+    for artifact in artifacts:
+        with artifact.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        artifact.with_name(artifact.name + ".sha256").write_text(
+            f"{digest}  {artifact.name}\n", encoding="ascii",
+        )
+        print(artifact)
 
 
 if __name__ == "__main__":

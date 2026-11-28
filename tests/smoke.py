@@ -53,22 +53,22 @@ def test_navigation(driver, fixture):
 def test_isolation(executable, profile, fixture, args):
     first = servo_command(executable, profile, headless=args.headless)
     private = servo_command(executable, profile, headless=args.headless, temporary_flag="--private")
-    with open_driver(first, args.report.parent / "smoke-regular.log") as ordinary:
+    with open_driver(first, args.report.parent / "smoke-regular.log", servo=True) as ordinary:
         ordinary.navigate(fixture)
         ordinary.script("localStorage.setItem('shared_check', 'present');")
         ordinary.script("document.cookie = 'shared_cookie=present; Max-Age=7200; Path=/';")
         assert ordinary.script("return localStorage.getItem('shared_check');") == "present"
-    with open_driver(first, args.report.parent / "smoke-regular-reopen.log") as ordinary:
+    with open_driver(first, args.report.parent / "smoke-regular-reopen.log", servo=True) as ordinary:
         ordinary.navigate(fixture)
         assert ordinary.script("return localStorage.getItem('shared_check');") == "present"
         assert "shared_cookie=present" in ordinary.script("return document.cookie;")
-    with open_driver(private, args.report.parent / "smoke-private.log") as isolated:
+    with open_driver(private, args.report.parent / "smoke-private.log", servo=True) as isolated:
         isolated.navigate(fixture)
         assert isolated.script("return localStorage.getItem('shared_check');") is None
         assert "shared_cookie=present" not in isolated.script("return document.cookie;")
         isolated.script("localStorage.setItem('private_check', 'present');")
         isolated.script("document.cookie = 'private_cookie=present; Max-Age=7200; Path=/';")
-    with open_driver(private, args.report.parent / "smoke-private-reopen.log") as isolated:
+    with open_driver(private, args.report.parent / "smoke-private-reopen.log", servo=True) as isolated:
         isolated.navigate(fixture)
         assert isolated.script("return localStorage.getItem('private_check');") is None
         assert "private_cookie=present" not in isolated.script("return document.cookie;")
@@ -85,7 +85,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="rust-browser-smoke-") as temporary, site() as fixture:
         profile = Path(temporary) / "profile"
         command = servo_command(args.executable.resolve(), profile, headless=args.headless)
-        with open_driver(command, args.report.parent / "smoke-navigation.log") as driver:
+        with open_driver(command, args.report.parent / "smoke-navigation.log", servo=True) as driver:
             test_navigation(driver, fixture)
         passed.extend(["local navigation", "CSS style", "JavaScript", "rendered pixel", "cookies", "new and closed WebDriver context"])
         if not args.upstream_baseline:

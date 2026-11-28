@@ -42,7 +42,7 @@ py -3 tests/smoke.py .build/servo/target/release/servoshell.exe
 py -3 scripts/package.py
 ```
 
-The Windows portable archive includes the runtime libraries collected by Servo packaging. Install the Microsoft Visual C++ 2015–2022 x64 Redistributable if the machine lacks the MSVC runtime. Keep libraries and resources next to the executable. Check SHA-256 with `Get-FileHash -Algorithm SHA256 .\dist\rust-browser-0.1.0-alpha-windows-x86_64.zip`.
+Packaging produces a portable ZIP and an unsigned branded Windows setup EXE. The portable archive includes the runtime libraries collected by Servo packaging. Install the Microsoft Visual C++ 2015–2022 x64 Redistributable if the machine lacks the MSVC runtime. Keep libraries and resources next to the executable. Check SHA-256 with `Get-FileHash -Algorithm SHA256 .\dist\rust-browser-0.1.0-alpha-windows-x86_64.zip`.
 
 ## Configuration
 

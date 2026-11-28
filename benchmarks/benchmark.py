@@ -96,7 +96,7 @@ def sample(name, tool, profile, fixture, headless, public, log):
     command, caps = browser_configuration(name, tool, profile, headless)
     profile.mkdir(exist_ok=True)
     result = {}
-    with open_driver(command, log, start=False) as driver:
+    with open_driver(command, log, start=False, servo=name == "servo") as driver:
         pid = driver.process.pid
         exclude = pid if name != "servo" else None
         peaks = []
@@ -162,10 +162,13 @@ def sample(name, tool, profile, fixture, headless, public, log):
                         start = time.perf_counter()
                         driver.navigate(address)
                         latency = (time.perf_counter() - start) * 1000
+                        final_url = driver.command("GET", "/url")
+                        title = driver.script("return document.title;")
                         result["public_sites"][label] = {
                             "automation_navigation_ms": latency,
-                            "final_url": driver.command("GET", "/url"),
-                            "title": driver.command("GET", "/title"),
+                            "final_url": final_url,
+                            "title": title,
+                            "browser_error": title == "Error loading page" or final_url.startswith(("about:", "servo:")),
                         }
                     except (OSError, DriverError) as error:
                         result["public_sites"][label] = {"error": str(error)}
