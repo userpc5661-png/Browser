@@ -22,6 +22,7 @@
 
 ## P2 · performance and distribution
 
+- [ ] Benchmark deferred allocator reclamation after closing tabs while measuring interaction latency and background CPU.
 - [ ] Compare GPU-backed and software-rendered RAM and attribute resident executable pages before changing engine defaults.
 - [ ] Profile hot paths and image/cache usage on representative hardware.
 - [ ] Implement safe tab discard and restoration with explicit unsaved-state handling.
