@@ -28,3 +28,5 @@
 - Added audited Linux benchmark, native test, smoke, and public-site records. Profiling the first Linux product snapshot showed that anonymous memory accounts for most of the headed-to-headless difference. The memory targets remain unmet.
 
 - Verified an experimental Linux symbol-stripped copy against all seven smoke checks. The executable was 25.4% smaller and showed no idle-memory improvement. The CI package retains its original checksum and symbols.
+
+- A loopback HTTPS test on the audited binary confirmed default rejection of an untrusted certificate. It also exposed an upstream temporary exception control in the error page. The new revision removes that UI and its network handler. A CI regression test uses a trusted local control to verify the fixture and expects the product to reject the untrusted connection without an override.
