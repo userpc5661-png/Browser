@@ -1,0 +1,54 @@
+{
+  "source_commit": "76d879cd26ef3e35572439bd4bb96bc72a31f7c0",
+  "mode": "Linux headless WebDriver",
+  "sites": {
+    "Example": {
+      "time_ms": 264.7257650000938,
+      "title": "Example Domain",
+      "browser_error": false,
+      "final_url": "https://example.com/"
+    },
+    "Wikipedia": {
+      "time_ms": 1573.6637740001242,
+      "title": "Wikipedia, the free encyclopedia",
+      "browser_error": false,
+      "final_url": "https://en.wikipedia.org/wiki/Main_Page"
+    },
+    "Google": {
+      "time_ms": 824.5943300003091,
+      "title": "Google",
+      "browser_error": false,
+      "final_url": "https://www.google.com/"
+    },
+    "GitHub": {
+      "time_ms": 5450.113948999842,
+      "title": "GitHub \u00b7 Change is constant. GitHub keeps you ahead. \u00b7 GitHub \u00b7 GitHub",
+      "browser_error": false,
+      "final_url": "https://github.com/"
+    },
+    "Reddit": {
+      "time_ms": 369.7206050001114,
+      "title": "Reddit",
+      "browser_error": false,
+      "final_url": "https://www.reddit.com/"
+    },
+    "YouTube": {
+      "time_ms": 37.00007099996583,
+      "title": "Error loading page",
+      "browser_error": true,
+      "final_url": "https://www.youtube.com/"
+    },
+    "ChatGPT": {
+      "time_ms": 649.6224050001729,
+      "title": "ChatGPT: Chat, Work, Create & Code with AI",
+      "browser_error": false,
+      "final_url": "https://chatgpt.com/"
+    },
+    "Instagram": {
+      "time_ms": 4349.924169000133,
+      "title": "Instagram",
+      "browser_error": false,
+      "final_url": "https://www.instagram.com/"
+    }
+  }
+}

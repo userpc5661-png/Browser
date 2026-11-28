@@ -1,0 +1,11 @@
+{
+  "passed": [
+    "open tab",
+    "address navigation",
+    "close tab",
+    "reopen tab",
+    "persist profile"
+  ],
+  "source_commit": "76d879cd26ef3e35572439bd4bb96bc72a31f7c0",
+  "workflow_run": "https://github.com/userpc5661-png/Browser/actions/runs/46108281637"
+}

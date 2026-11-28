@@ -4,9 +4,12 @@
 
 - [x] Confirm upstream Servo revision and official Linux baseline.
 - [x] Implement native shell overlay and run browser-profile unit tests.
-- [ ] Compile and smoke-test the modified browser on Linux and Windows.
-- [ ] Review RustSec, Cargo Deny, runtime libraries, and distribution notices.
-- [ ] Verify package contents, launch extracted binaries, and publish checksummed artifacts.
+- [x] Compile, package, and smoke-test the audited browser on Linux.
+- [ ] Compile, package, and smoke-test the audited browser on Windows.
+- [x] Pass RustSec and Cargo Deny checks on the audited lockfile.
+- [ ] Review distribution notices and operating-system library advisories independently.
+- [x] Launch the extracted Linux package and verify its published checksum.
+- [ ] Verify Windows packaging and publish the cross-platform prerelease.
 
 ## P1 · early browser functionality
 

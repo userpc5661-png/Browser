@@ -1,0 +1,331 @@
+{
+  "scope": "Primary browser process, idle after about:blank",
+  "headless": {
+    "runs": [
+      {
+        "mib": {
+          "Pss": 161.58984375,
+          "Pss_Anon": 70.3984375,
+          "Pss_File": 91.19140625,
+          "Pss_Shmem": 0.0
+        },
+        "largest_mappings_mib": [
+          {
+            "name": "rust-browser",
+            "pss": 65.578125
+          },
+          {
+            "name": "[anon]",
+            "pss": 47.4453125
+          },
+          {
+            "name": "libLLVM.so.19.1",
+            "pss": 29.375
+          },
+          {
+            "name": "[heap]",
+            "pss": 10.046875
+          },
+          {
+            "name": "libgallium-25.0.7-2+deb13u1.so",
+            "pss": 2.755859375
+          },
+          {
+            "name": "0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9",
+            "pss": 0.45703125
+          },
+          {
+            "name": "libgstreamer-1.0.so.0.2602.0",
+            "pss": 0.42578125
+          },
+          {
+            "name": "libz3.so.4",
+            "pss": 0.412109375
+          },
+          {
+            "name": "libstdc++.so.6.0.33",
+            "pss": 0.302734375
+          },
+          {
+            "name": "libGLdispatch.so.0.0.0",
+            "pss": 0.2646484375
+          }
+        ],
+        "child_processes": 0
+      },
+      {
+        "mib": {
+          "Pss": 160.4287109375,
+          "Pss_Anon": 70.28125,
+          "Pss_File": 90.1474609375,
+          "Pss_Shmem": 0.0
+        },
+        "largest_mappings_mib": [
+          {
+            "name": "rust-browser",
+            "pss": 64.546875
+          },
+          {
+            "name": "[anon]",
+            "pss": 47.3359375
+          },
+          {
+            "name": "libLLVM.so.19.1",
+            "pss": 29.375
+          },
+          {
+            "name": "[heap]",
+            "pss": 10.03515625
+          },
+          {
+            "name": "libgallium-25.0.7-2+deb13u1.so",
+            "pss": 2.755859375
+          },
+          {
+            "name": "0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9",
+            "pss": 0.45703125
+          },
+          {
+            "name": "libgstreamer-1.0.so.0.2602.0",
+            "pss": 0.42578125
+          },
+          {
+            "name": "libz3.so.4",
+            "pss": 0.412109375
+          },
+          {
+            "name": "libstdc++.so.6.0.33",
+            "pss": 0.302734375
+          },
+          {
+            "name": "libGLdispatch.so.0.0.0",
+            "pss": 0.2646484375
+          }
+        ],
+        "child_processes": 0
+      },
+      {
+        "mib": {
+          "Pss": 161.12109375,
+          "Pss_Anon": 70.359375,
+          "Pss_File": 90.76171875,
+          "Pss_Shmem": 0.0
+        },
+        "largest_mappings_mib": [
+          {
+            "name": "rust-browser",
+            "pss": 65.1484375
+          },
+          {
+            "name": "[anon]",
+            "pss": 47.45703125
+          },
+          {
+            "name": "libLLVM.so.19.1",
+            "pss": 29.375
+          },
+          {
+            "name": "[heap]",
+            "pss": 9.99609375
+          },
+          {
+            "name": "libgallium-25.0.7-2+deb13u1.so",
+            "pss": 2.755859375
+          },
+          {
+            "name": "0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9",
+            "pss": 0.45703125
+          },
+          {
+            "name": "libgstreamer-1.0.so.0.2602.0",
+            "pss": 0.42578125
+          },
+          {
+            "name": "libz3.so.4",
+            "pss": 0.412109375
+          },
+          {
+            "name": "libstdc++.so.6.0.33",
+            "pss": 0.302734375
+          },
+          {
+            "name": "libGLdispatch.so.0.0.0",
+            "pss": 0.2646484375
+          }
+        ],
+        "child_processes": 0
+      }
+    ],
+    "median_mib": {
+      "Pss": 161.12109375,
+      "Pss_Anon": 70.359375,
+      "Pss_File": 90.76171875,
+      "Pss_Shmem": 0.0
+    }
+  },
+  "headed": {
+    "runs": [
+      {
+        "mib": {
+          "Pss": 326.763671875,
+          "Pss_Anon": 209.63671875,
+          "Pss_File": 111.345703125,
+          "Pss_Shmem": 5.78125
+        },
+        "largest_mappings_mib": [
+          {
+            "name": "[anon]",
+            "pss": 142.84765625
+          },
+          {
+            "name": "rust-browser",
+            "pss": 73.09765625
+          },
+          {
+            "name": "[heap]",
+            "pss": 53.8203125
+          },
+          {
+            "name": "libLLVM.so.19.1",
+            "pss": 40.224609375
+          },
+          {
+            "name": "SYSV00000000",
+            "pss": 5.78125
+          },
+          {
+            "name": "libgallium-25.0.7-2+deb13u1.so",
+            "pss": 3.669921875
+          },
+          {
+            "name": "0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9",
+            "pss": 0.45703125
+          },
+          {
+            "name": "libgstreamer-1.0.so.0.2602.0",
+            "pss": 0.42578125
+          },
+          {
+            "name": "libz3.so.4",
+            "pss": 0.412109375
+          },
+          {
+            "name": "libX11.so.6.4.0",
+            "pss": 0.3330078125
+          }
+        ],
+        "child_processes": 0
+      },
+      {
+        "mib": {
+          "Pss": 325.099609375,
+          "Pss_Anon": 209.125,
+          "Pss_File": 110.193359375,
+          "Pss_Shmem": 5.78125
+        },
+        "largest_mappings_mib": [
+          {
+            "name": "[anon]",
+            "pss": 142.8203125
+          },
+          {
+            "name": "rust-browser",
+            "pss": 71.8515625
+          },
+          {
+            "name": "[heap]",
+            "pss": 53.3359375
+          },
+          {
+            "name": "libLLVM.so.19.1",
+            "pss": 40.322265625
+          },
+          {
+            "name": "SYSV00000000",
+            "pss": 5.78125
+          },
+          {
+            "name": "libgallium-25.0.7-2+deb13u1.so",
+            "pss": 3.669921875
+          },
+          {
+            "name": "0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9",
+            "pss": 0.45703125
+          },
+          {
+            "name": "libgstreamer-1.0.so.0.2602.0",
+            "pss": 0.42578125
+          },
+          {
+            "name": "libz3.so.4",
+            "pss": 0.412109375
+          },
+          {
+            "name": "libX11.so.6.4.0",
+            "pss": 0.3330078125
+          }
+        ],
+        "child_processes": 0
+      },
+      {
+        "mib": {
+          "Pss": 325.9326171875,
+          "Pss_Anon": 209.7109375,
+          "Pss_File": 110.4404296875,
+          "Pss_Shmem": 5.78125
+        },
+        "largest_mappings_mib": [
+          {
+            "name": "[anon]",
+            "pss": 142.8671875
+          },
+          {
+            "name": "rust-browser",
+            "pss": 72.1015625
+          },
+          {
+            "name": "[heap]",
+            "pss": 53.875
+          },
+          {
+            "name": "libLLVM.so.19.1",
+            "pss": 40.322265625
+          },
+          {
+            "name": "SYSV00000000",
+            "pss": 5.78125
+          },
+          {
+            "name": "libgallium-25.0.7-2+deb13u1.so",
+            "pss": 3.669921875
+          },
+          {
+            "name": "0bd3dc0958fa2205aaaa8ebb13e2872b-le64.cache-9",
+            "pss": 0.45703125
+          },
+          {
+            "name": "libgstreamer-1.0.so.0.2602.0",
+            "pss": 0.42578125
+          },
+          {
+            "name": "libz3.so.4",
+            "pss": 0.412109375
+          },
+          {
+            "name": "libX11.so.6.4.0",
+            "pss": 0.3330078125
+          }
+        ],
+        "child_processes": 0
+      }
+    ],
+    "median_mib": {
+      "Pss": 325.9326171875,
+      "Pss_Anon": 209.63671875,
+      "Pss_File": 110.4404296875,
+      "Pss_Shmem": 5.78125
+    }
+  },
+  "source_commit": "f8ecf15b041d6209629ee52a38efe18a48860e77",
+  "conditions": "Debian 13, virtual X11 display, official CI portable Linux executable."
+}

@@ -20,3 +20,11 @@
 - Ran all six official Servo baseline checks on Linux in both headless and X11 modes. Captured renderer output, profile-neutral benchmark data, and public landing-page observations under `benchmarks/`.
 - Added a distinct Windows installer identity, staged portable-binary launch verification, and checksums for each package. The Linux and Windows release jobs reached native compilation.
 - Corrected the no-argument launcher to open the bundled New Tab page. The native GUI test now starts without a URL and verifies offline startup before entering the fixture address. ServoShell's minimum-version metadata now reflects its file-locking API.
+
+- GitHub's first Linux release job linked and packaged the browser from commit `f8ecf15`. The job passed its original smoke suite and generated a benchmark report. The linked snapshot predates the later RustSec backports. A subsequent Linux job exposed a persistence-control test failure because WebDriver Delete Session does not shut down Servo. The harness now calls Servo's shutdown endpoint. The regular-cookie persistence control and cookie clearing passed on the upstream executable with graceful shutdown.
+
+- Local Linux `cargo check --locked -p servoshell` passed with all default features, including GStreamer, on the offline-start revision.
+- Independently downloaded and verified both the initial Linux portable archive and the audited archive from `76d879c`. The audited archive returned the expected version and passed seven rendering, navigation, and privacy tests after extraction. The same revision passed five native X11 tests in GitHub Actions. Its verified portable archive has SHA-256 `641a5ef1467618a5c520ecc11da14a938b611f89e4019f707b46694f0dc10bb8`.
+- Added audited Linux benchmark, native test, smoke, and public-site records. Profiling the first Linux product snapshot showed that anonymous memory accounts for most of the headed-to-headless difference. The memory targets remain unmet.
+
+- Verified an experimental Linux symbol-stripped copy against all seven smoke checks. The executable was 25.4% smaller and showed no idle-memory improvement. The CI package retains its original checksum and symbols.

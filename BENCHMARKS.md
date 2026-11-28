@@ -25,3 +25,17 @@ The supplied drivers must match the installed browser versions. Headless runs re
 [Local benchmark](benchmarks/servo-0.8.0-linux-headless.json), [compiled baseline smoke checks](benchmarks/servo-0.8.0-linux-smoke.json), and [public-site navigation samples](benchmarks/servo-0.8.0-linux-public-sites.json) were collected using the verified official Servo 0.8.0 binary. The public landing-page run reached Example, Wikipedia, Google, GitHub, Reddit, ChatGPT, and Instagram. YouTube returned a browser error page. This observation does not establish which network or engine behavior caused the failure.
 
 The [X11 baseline](benchmarks/servo-0.8.0-linux-x11.json) ran the same official binary in a headed Xvfb session. The managed machine limits the process group to two CPU equivalents and can share CPU between measurements and build activity. It reached 283.55 MiB idle PSS and 296.10 MiB with one fixture context, compared with 107.54 MiB and 134.14 MiB headless. The two runs have different display and process conditions. The [X11 smoke report](benchmarks/servo-0.8.0-linux-x11-smoke.json) includes a captured rendered-pixel check. Chrome, Firefox, and Edge were unavailable as matching browser and driver pairs in the execution environment.
+
+## First compiled Rust Browser development build
+
+The Linux X11 CI run on `f8ecf15` measured median idle PSS of 346.78 MiB and 392.57 MiB with one local page. Idle CPU was below the sample's detection resolution. The median warm WebDriver startup was 232.09 ms. A first-profile launch took 225.92 ms. The memory results exceed the engineering targets. This build preceded the dependency security backports. It is useful for evaluating this development snapshot. [Raw benchmark](benchmarks/rust-browser-f8ecf15-linux-ci-benchmark.json) · [Smoke report](benchmarks/rust-browser-f8ecf15-linux-ci-smoke.json) · [CI run](https://github.com/userpc5661-png/Browser/actions/runs/46107253869)
+
+## Audited Linux build
+
+Commit `76d879c` measured 347.16 MiB idle PSS, 392.79 MiB with one fixture context, 428.04 MiB with five, and 461.69 MiB with ten. The sampled peak was 461.69 MiB. Idle CPU fell below the sampler's detection resolution. Startup to WebDriver navigation completion was 256.57 ms on the first profile launch and 262.71 ms in the warm median. Local navigation took a median 21.16 ms with a reported median FCP of 49.69 ms. [Raw CI measurements](benchmarks/rust-browser-76d879c-linux-ci-benchmark.json)
+
+The product reached the public landing pages for Example, Wikipedia, Google, GitHub, Reddit, ChatGPT, and Instagram. YouTube returned a connection error. Playback and functional compatibility remain untested. [Product site checks](benchmarks/rust-browser-76d879c-linux-public-sites.json)
+
+## Linux memory attribution
+
+Run `xvfb-run -a python3 benchmarks/linux_memory_profile.py /path/to/rust-browser` to sample the primary browser process's idle PSS under the same display environment. In the first development snapshot on Debian 13, headed idle PSS was 325.93 MiB and headless idle PSS was 161.12 MiB. Anonymous pages grew from 70.36 MiB to 209.64 MiB. File-backed and shared mappings also grew. The result points to anonymous allocations as the largest part of the headed increase. It does not identify the allocating subsystem. [Raw profile](benchmarks/rust-browser-f8ecf15-linux-memory-profile.json)

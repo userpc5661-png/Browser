@@ -1,0 +1,12 @@
+{
+  "passed": [
+    "local navigation",
+    "CSS style",
+    "JavaScript",
+    "cookies",
+    "new and closed WebDriver context",
+    "private storage isolation"
+  ],
+  "source_commit": "f8ecf15b041d6209629ee52a38efe18a48860e77",
+  "workflow_run": "https://github.com/userpc5661-png/Browser/actions/runs/46107253869"
+}

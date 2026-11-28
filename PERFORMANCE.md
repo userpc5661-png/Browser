@@ -15,3 +15,7 @@ Release builds request thin LTO. PGO, renderer and allocator profiling, image-ca
 ## Baseline dependency and binary sizes
 
 The resolved Linux x86-64 ServoShell release graph contains 786 unique packages including the shell, counting normal dependency edges. The same graph includes both the rendering stack and default media support. This is an inventory of the locked graph, not a measurement of bytes retained by the linker. The official Servo Linux executable is 135,487,360 bytes before compression. Its release archive is 49,428,700 bytes. Product binary size and symbol-level size contributors are measured separately when the product build is available.
+
+## Measured executable-size experiment
+
+On the audited Linux build, `strip --strip-unneeded` reduced a test copy from 211,745,800 to 158,040,368 bytes, a 25.4% reduction. The copy passed all seven smoke checks. In the same machine's X11 test, median idle PSS was 326.07 MiB for the original and 327.07 MiB for the stripped copy. Symbol removal reduces distribution size. It did not reduce idle RAM in this test. The published package retains its original checksum and symbols. [Raw experiment](benchmarks/rust-browser-76d879c-linux-strip-experiment.json)
