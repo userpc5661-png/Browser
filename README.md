@@ -4,6 +4,8 @@ A native Rust desktop browser based on the official Servo engine and ServoShell'
 
 The product source is a small overlay on [Servo 0.8.0](https://github.com/servo/servo/releases/tag/v0.8.0), pinned by full commit in [servo-revision.txt](servo-revision.txt). Windows and Linux x86-64 are the target platforms.
 
+The published alpha exceeds its memory targets. A single normal window on the Linux software-rendered test host used 230.69 MiB idle PSS and 269.99 MiB with a simple page. [Performance results](PERFORMANCE.md)
+
 - [Build and run](BUILD.md)
 - [Verify build status and obtain artifacts](https://github.com/userpc5661-png/Browser/actions)
 - [Architecture](ARCHITECTURE.md)

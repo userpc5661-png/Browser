@@ -2,6 +2,7 @@
 
 ## P0 · release gate
 
+- [ ] Verify single-window RAM in the optimized build on Windows and Linux. The published alpha exceeds the 60 MB idle and 100 MB simple-page targets.
 - [x] Confirm upstream Servo revision and official Linux baseline.
 - [x] Implement native shell overlay and run browser-profile unit tests.
 - [x] Compile, package, and smoke-test the audited browser on Linux.
@@ -21,6 +22,7 @@
 
 ## P2 · performance and distribution
 
+- [ ] Compare GPU-backed and software-rendered RAM and attribute resident executable pages before changing engine defaults.
 - [ ] Profile hot paths and image/cache usage on representative hardware.
 - [ ] Implement safe tab discard and restoration with explicit unsaved-state handling.
 - [ ] Add resource monitor, background CPU instrumentation, and high-refresh testing.

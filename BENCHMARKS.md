@@ -20,6 +20,18 @@ The supplied drivers must match the installed browser versions. Headless runs re
 - The script records browser-reported First Contentful Paint when available and samples frame intervals while scrolling the local fixture. Headless frame intervals do not validate physical display refresh. Public-site checks expose load latency, final URL, and title. Functional site compatibility requires a manual or site-specific test.
 - Native tab restore latency and true background-tab CPU for Servo require shell and compositor instrumentation. Those values remain unmeasured.
 
+## Single-window RAM comparison
+
+Run the native sampler on the same desktop with a previous binary as the baseline. Keep each executable with its own runtime resources. The sampler opens one normal window per fresh profile, compares Balanced and Ultra Lite, and waits for the local fixture's JavaScript to run before taking the page sample. It retains individual samples and reports their median. On Linux, prefix the command with `xvfb-run -a` to reproduce a software-rendered X11 CI run.
+
+```bash
+python3 benchmarks/native_memory.py .build/servo/target/release/servoshell --baseline /path/to/extracted/rust-browser --output benchmarks/native-linux.json
+```
+
+```powershell
+py -3 benchmarks/native_memory.py .build/servo/target/release/servoshell.exe --baseline C:/path/to/extracted/rust-browser.exe --output benchmarks/native-windows.json
+```
+
 ## Recorded Linux upstream run
 
 [Local benchmark](benchmarks/servo-0.8.0-linux-headless.json), [compiled baseline smoke checks](benchmarks/servo-0.8.0-linux-smoke.json), and [public-site navigation samples](benchmarks/servo-0.8.0-linux-public-sites.json) were collected using the verified official Servo 0.8.0 binary. The public landing-page run reached Example, Wikipedia, Google, GitHub, Reddit, ChatGPT, and Instagram. YouTube returned a browser error page. This observation does not establish which network or engine behavior caused the failure.

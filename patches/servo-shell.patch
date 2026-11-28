@@ -890,7 +890,7 @@ index 06ab84a..409f07b 100644
              res.compile().unwrap();
          }
 diff --git a/ports/servoshell/desktop/app.rs b/ports/servoshell/desktop/app.rs
-index 3c15aa8..d9b8201 100644
+index 3c15aa8..9431e1c 100644
 --- a/ports/servoshell/desktop/app.rs
 +++ b/ports/servoshell/desktop/app.rs
 @@ -20,6 +20,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy};
@@ -901,7 +901,7 @@ index 3c15aa8..d9b8201 100644
  use crate::desktop::event_loop::ServoShellEventLoop;
  use crate::desktop::headed_window::HeadedWindow;
  use crate::desktop::headless_window::HeadlessWindow;
-@@ -92,6 +93,24 @@ impl App {
+@@ -92,6 +93,25 @@ impl App {
              protocols::resource::ResourceProtocolHandler::default(),
          );
  
@@ -916,7 +916,8 @@ index 3c15aa8..d9b8201 100644
 +            let (disk_bytes, memory_kib) = profile.mode.cache_limits();
 +            self.preferences.network_http_disk_cache_size = disk_bytes;
 +            self.preferences.network_http_cache_size = memory_kib;
-+            self.preferences.gfx_small_texture_atlases |= profile.mode == PerformanceMode::UltraLite;
++            self.preferences.gfx_small_texture_atlases |=
++                profile.mode == PerformanceMode::UltraLite;
 +            self.servoshell_preferences.searchpage = profile.search.template().into();
 +        }
 +        if self.opts.temporary_storage {
@@ -926,7 +927,7 @@ index 3c15aa8..d9b8201 100644
          let servo_builder = ServoBuilder::default()
              .opts(self.opts.clone())
              .preferences(self.preferences.clone())
-@@ -135,6 +154,7 @@ impl App {
+@@ -135,6 +155,7 @@ impl App {
                  .map(ServoshellGamepadDelegate::new)
                  .map(Rc::new),
          ));
@@ -934,7 +935,7 @@ index 3c15aa8..d9b8201 100644
          let initial_url = self.initial_url.as_url().clone();
          running_state.open_window(
              platform_window,
-@@ -207,8 +227,8 @@ impl ApplicationHandler<AppEvent> for App {
+@@ -207,8 +228,8 @@ impl ApplicationHandler<AppEvent> for App {
              return;
          };
  
@@ -945,7 +946,7 @@ index 3c15aa8..d9b8201 100644
          {
              headed_window.handle_winit_window_event(state.clone(), window, window_event);
          }
-@@ -229,8 +249,8 @@ impl ApplicationHandler<AppEvent> for App {
+@@ -229,8 +250,8 @@ impl ApplicationHandler<AppEvent> for App {
              AppEvent::Waker => (),
              AppEvent::Accessibility(ref event) => {
                  if let Some(window) =
