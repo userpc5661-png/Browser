@@ -5,6 +5,8 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::{Value, json};
 use url::Url;
@@ -80,8 +82,7 @@ pub(crate) struct BrowserProfile {
     lock: Option<File>,
     pub(crate) issue: Option<String>,
     pub(crate) mode: PerformanceMode,
-    pub(crate) blocking_disabled: bool,
-    blocked_domains: Vec<String>,
+    pub(crate) blocker: DomainBlocker,
     pub(crate) search: SearchEngine,
     pub(crate) history: Vec<String>,
     pub(crate) bookmarks: Vec<String>,
@@ -140,7 +141,8 @@ impl BrowserProfile {
                     .into_iter()
                     .find(|search| data["search"].as_str() == Some(search.label()))
                     .unwrap_or_default();
-                profile.blocking_disabled = data["blocking_disabled"].as_bool().unwrap_or(false);
+                let disabled = data["blocking_disabled"].as_bool().unwrap_or(false);
+                profile.blocker.set_enabled(!disabled);
                 profile.history = read_urls(&data["history"], MAX_HISTORY);
                 profile.bookmarks = read_urls(&data["bookmarks"], MAX_BOOKMARKS);
                 profile.recent = read_urls(&data["recent"], MAX_RECENT);
@@ -157,7 +159,7 @@ impl BrowserProfile {
                 let mut domains = String::new();
                 match file.take(256 * 1024 + 1).read_to_string(&mut domains) {
                     Ok(bytes) if bytes <= 256 * 1024 => {
-                        profile.blocked_domains = domains
+                        let mut blocked_domains: Vec<_> = domains
                             .lines()
                             .map(|line| line.split('#').next().unwrap_or_default().trim())
                             .filter(|line| !line.is_empty())
@@ -166,8 +168,9 @@ impl BrowserProfile {
                                 _ => None,
                             })
                             .collect();
-                        profile.blocked_domains.sort_unstable();
-                        profile.blocked_domains.dedup();
+                        blocked_domains.sort_unstable();
+                        blocked_domains.dedup();
+                        profile.blocker.domains = blocked_domains.into();
                     },
                     _ => log::warn!("Unable to read block-domains.txt as a bounded UTF-8 file"),
                 }
@@ -194,7 +197,7 @@ impl BrowserProfile {
             "version": 1,
             "search": self.search.label(),
             "mode": self.mode.label(),
-            "blocking_disabled": self.blocking_disabled,
+            "blocking_disabled": !self.blocker.enabled(),
             "history": self.history,
             "bookmarks": self.bookmarks,
             "recent": self.recent,
@@ -261,33 +264,47 @@ impl BrowserProfile {
     }
 }
 
-pub(crate) fn blocks_host(profile: Option<&BrowserProfile>, host: &str) -> bool {
-    const BUILTIN: &[&str] = &[
-        "adservice.google.com",
-        "doubleclick.net",
-        "google-analytics.com",
-        "googlesyndication.com",
-        "scorecardresearch.com",
-    ];
-    if profile.is_some_and(|profile| profile.blocking_disabled) {
-        return false;
+#[derive(Clone, Default)]
+pub(crate) struct DomainBlocker {
+    disabled: Arc<AtomicBool>,
+    domains: Arc<[String]>,
+}
+
+impl DomainBlocker {
+    pub(crate) fn enabled(&self) -> bool {
+        !self.disabled.load(Ordering::Relaxed)
     }
-    let mut domain = host.trim_end_matches('.');
-    loop {
-        if BUILTIN.binary_search(&domain).is_ok()
-            || profile.is_some_and(|profile| {
-                profile
-                    .blocked_domains
+
+    pub(crate) fn set_enabled(&self, enabled: bool) {
+        self.disabled.store(!enabled, Ordering::Relaxed);
+    }
+
+    pub(crate) fn blocks_host(&self, host: &str) -> bool {
+        const BUILTIN: &[&str] = &[
+            "adservice.google.com",
+            "doubleclick.net",
+            "google-analytics.com",
+            "googlesyndication.com",
+            "scorecardresearch.com",
+        ];
+        if !self.enabled() {
+            return false;
+        }
+        let mut domain = host.trim_end_matches('.');
+        loop {
+            if BUILTIN.binary_search(&domain).is_ok()
+                || self
+                    .domains
                     .binary_search_by(|entry| entry.as_str().cmp(domain))
                     .is_ok()
-            })
-        {
-            return true;
+            {
+                return true;
+            }
+            let Some((_, suffix)) = domain.split_once('.') else {
+                return false;
+            };
+            domain = suffix;
         }
-        let Some((_, suffix)) = domain.split_once('.') else {
-            return false;
-        };
-        domain = suffix;
     }
 }
 
@@ -354,16 +371,17 @@ mod tests {
 
     #[test]
     fn host_matching_respects_label_boundaries_and_custom_lists() {
-        assert!(blocks_host(None, "stats.doubleclick.net."));
-        assert!(!blocks_host(None, "non-doubleclick.net"));
-        assert!(!blocks_host(None, "doubleclick.net.example.org"));
-        let mut profile = BrowserProfile {
-            blocked_domains: vec!["blocked.example.test".into()],
-            ..BrowserProfile::default()
+        let blocker = DomainBlocker {
+            domains: vec!["blocked.example.test".into()].into(),
+            ..DomainBlocker::default()
         };
-        assert!(blocks_host(Some(&profile), "a.blocked.example.test"));
-        profile.blocking_disabled = true;
-        assert!(!blocks_host(Some(&profile), "doubleclick.net"));
+        let network = blocker.clone();
+        assert!(network.blocks_host("stats.doubleclick.net."));
+        assert!(!network.blocks_host("non-doubleclick.net"));
+        assert!(!network.blocks_host("doubleclick.net.example.org"));
+        assert!(network.blocks_host("a.blocked.example.test"));
+        blocker.set_enabled(false);
+        assert!(!network.blocks_host("doubleclick.net"));
     }
 
     #[test]

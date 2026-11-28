@@ -2,6 +2,7 @@
 
 ## P0 · release gate
 
+- [ ] Verify native navigation, launch responsiveness, and filtering in stability packages. Retest the public landing pages separately from interactive feature compatibility.
 - [x] Verify single-window RAM in the optimized build on Windows and Linux.
 - [ ] Meet the 60 MB idle and 100 MB simple-page RAM targets. Both measured builds exceed them.
 - [x] Confirm upstream Servo revision and official Linux baseline.

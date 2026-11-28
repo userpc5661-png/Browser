@@ -45,3 +45,8 @@
 - On the downloaded Linux candidate, glibc's process-local trim threshold reduced median PSS after closing nine tabs from 306.09 to 274.41 MiB. Collected the allocator and navigation samples, retained the existing defaults, and added a task to test reclaiming memory after tab cleanup.
 - Windows CI compiled and packaged the candidate, and both compiled renderer smoke suites passed. The native comparison was skipped because Git Bash interpreted the published Windows checksum's CRLF ending as part of the archive name. Packaging now emits LF on both platforms and benchmark verification accepts either line ending while still checking the package name and SHA-256 digest.
 - The Windows recheck ran both verified ZIPs without recompiling Servo. All three package checksums passed. Ultra Lite measured 142.94 MiB idle USS and 158.07 MiB with the fixture, compared with 145.27 and 160.42 MiB for published Balanced. Both builds remained above the target. The existing prerelease and the new GitHub Actions test packages are available separately.
+
+## Stability follow-up
+
+- Reproduced a published-build failure in a native window. A directly visited host on the configured blocking list lost its own script even though the page itself loaded. Moved the domain check to Servo's network path, exempted same-origin subresources and top-level documents, and kept cross-origin tracker blocking. This avoids waiting for the UI event loop on each fetch.
+- Tightened address-bar detection for search input with slashes, bare loopback addresses and explicit URLs. Added a native fixture that checks first-party scripts, tracker blocking and switching to a responsive tab while another page waits indefinitely for a server response. Cross-platform build verification is pending.

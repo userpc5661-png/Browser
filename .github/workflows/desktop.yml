@@ -140,6 +140,9 @@ jobs:
       - name: Test Linux native tab shortcuts and saved profile
         if: runner.os == 'Linux'
         run: xvfb-run -a python tests/native_linux.py "${{ matrix.executable }}"
+      - name: Check Linux navigation and responsiveness against a stalled server
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/native_navigation_linux.py "${{ matrix.executable }}"
       - name: Test compiled Windows binary
         if: runner.os == 'Windows'
         run: python tests/smoke.py "${{ matrix.executable }}"

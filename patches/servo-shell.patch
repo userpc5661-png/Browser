@@ -662,11 +662,117 @@ index a9ba8bb..feaec1d 100644
          "http" | "https" => {
              http_fetch(
                  fetch_params,
+diff --git a/components/net/request_interceptor.rs b/components/net/request_interceptor.rs
+index 2007202..4ae0e40 100644
+--- a/components/net/request_interceptor.rs
++++ b/components/net/request_interceptor.rs
+@@ -2,24 +2,38 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+ 
++use std::sync::Arc;
++
+ use content_security_policy::Destination;
+ use embedder_traits::{GenericEmbedderProxy, WebResourceRequest, WebResourceResponseMsg};
+ use log::error;
+ use net_traits::http_status::HttpStatus;
+-use net_traits::request::Request;
++use net_traits::request::{Origin, Request};
+ use net_traits::response::{Response, ResponseBody};
+ use net_traits::{NetworkError, ResourceFetchTimingContainer};
++use url::Url;
+ 
+ use crate::embedder::NetToEmbedderMsg;
+ 
++pub type ResourceBlocker = Arc<dyn Fn(&Url) -> bool + Send + Sync>;
++
+ #[derive(Clone)]
+ pub struct RequestInterceptor {
+     embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
++    blocker: Option<ResourceBlocker>,
+ }
+ 
+ impl RequestInterceptor {
+     pub fn new(embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>) -> RequestInterceptor {
+-        RequestInterceptor { embedder_proxy }
++        RequestInterceptor {
++            embedder_proxy,
++            blocker: None,
++        }
++    }
++
++    pub(crate) fn with_blocker(mut self, blocker: Option<ResourceBlocker>) -> Self {
++        self.blocker = blocker;
++        self
+     }
+ 
+     pub(crate) async fn intercept_request(
+@@ -28,6 +42,19 @@ impl RequestInterceptor {
+         response: &mut Option<Response>,
+         timing_info: &ResourceFetchTimingContainer,
+     ) {
++        if let Some(blocker) = &self.blocker {
++            let url = request.current_url();
++            if request.target_webview_id.is_some()
++                && request.destination != Destination::Document
++                && matches!(url.scheme(), "http" | "https")
++                && blocker(url.as_url())
++                && request.origin != Origin::Origin(url.origin())
++            {
++                *response = Some(Response::network_error(NetworkError::LoadCancelled));
++            }
++            return;
++        }
++
+         let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+         let is_for_main_frame = matches!(request.destination, Destination::Document);
+         let web_resource_request = WebResourceRequest {
 diff --git a/components/net/resource_thread.rs b/components/net/resource_thread.rs
-index 897cc0d..fd23c5a 100644
+index 897cc0d..b929062 100644
 --- a/components/net/resource_thread.rs
 +++ b/components/net/resource_thread.rs
-@@ -204,10 +204,10 @@ fn create_http_states(
+@@ -67,7 +67,7 @@ use crate::hsts::{self, HstsList};
+ use crate::http_cache::{HttpCache, HttpCacheAssignment};
+ use crate::http_loader::{HttpState, http_redirect_fetch};
+ use crate::protocols::ProtocolRegistry;
+-use crate::request_interceptor::RequestInterceptor;
++use crate::request_interceptor::{RequestInterceptor, ResourceBlocker};
+ use crate::websocket_loader::create_handshake_request;
+ 
+ /// Load a file with CA certificate and produce a RootCertStore with the results.
+@@ -94,6 +94,7 @@ pub fn new_resource_threads(
+     certificate_path: Option<String>,
+     ignore_certificate_errors: bool,
+     protocols: Arc<ProtocolRegistry>,
++    resource_blocker: Option<ResourceBlocker>,
+ ) -> (ResourceThreads, ResourceThreads, Box<dyn AsyncRuntime>) {
+     // Initialize the async runtime, and get a handle to it for use in clean shutdown.
+     let async_runtime = init_async_runtime();
+@@ -115,6 +116,7 @@ pub fn new_resource_threads(
+         ca_certificates,
+         ignore_certificate_errors,
+         protocols,
++        resource_blocker,
+     );
+     (
+         ResourceThreads::new(public_core),
+@@ -134,6 +136,7 @@ pub fn new_core_resource_thread(
+     ca_certificates: CACertificates<'static>,
+     ignore_certificate_errors: bool,
+     protocols: Arc<ProtocolRegistry>,
++    resource_blocker: Option<ResourceBlocker>,
+ ) -> (CoreResourceThread, CoreResourceThread) {
+     let (public_setup_chan, public_setup_port) = generic_channel::channel().unwrap();
+     let (private_setup_chan, private_setup_port) = generic_channel::channel().unwrap();
+@@ -155,6 +158,7 @@ pub fn new_core_resource_thread(
+                 ca_certificates.clone(),
+                 ignore_certificate_errors,
+                 blob_token_communicator,
++                resource_blocker,
+             );
+ 
+             let mut channel_manager = ResourceChannelManager {
+@@ -204,10 +208,10 @@ fn create_http_states(
      embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
  ) -> (Arc<HttpState>, Arc<HttpState>) {
      let mut hsts_list = HstsList::default();
@@ -679,7 +785,7 @@ index 897cc0d..fd23c5a 100644
          servo_base::read_json_from_file(&mut hsts_list, config_dir, "hsts_list.json");
          servo_base::read_json_from_file(&mut cookie_jar, config_dir, "cookie_jar.json");
      }
-@@ -664,8 +664,6 @@ impl ResourceChannelManager {
+@@ -664,8 +668,6 @@ impl ResourceChannelManager {
              },
              CoreResourceMsg::Exit(sender) => {
                  if let Some(ref config_dir) = self.config_dir {
@@ -688,6 +794,34 @@ index 897cc0d..fd23c5a 100644
                      let jar = http_state.cookie_jar.read();
                      servo_base::write_json_to_file(&*jar, config_dir, "cookie_jar.json");
                      let hsts = http_state.hsts_list.read();
+@@ -732,12 +734,14 @@ impl CoreResourceManager {
+         ca_certificates: CACertificates<'static>,
+         ignore_certificate_errors: bool,
+         blob_token_communicator: Arc<Mutex<BlobTokenCommunicator>>,
++        resource_blocker: Option<ResourceBlocker>,
+     ) -> CoreResourceManager {
+         CoreResourceManager {
+             devtools_sender,
+             sw_managers: Default::default(),
+             filemanager: FileManager::new(embedder_proxy.clone(), blob_token_communicator),
+-            request_interceptor: RequestInterceptor::new(embedder_proxy),
++            request_interceptor: RequestInterceptor::new(embedder_proxy)
++                .with_blocker(resource_blocker),
+             ca_certificates,
+             ignore_certificate_errors,
+             preloaded_resources: Default::default(),
+diff --git a/components/net/tests/resource_thread.rs b/components/net/tests/resource_thread.rs
+index 9f66aae..1104e2d 100644
+--- a/components/net/tests/resource_thread.rs
++++ b/components/net/tests/resource_thread.rs
+@@ -33,6 +33,7 @@ fn test_exit() {
+         CACertificates::Default,
+         false, /* ignore_certificate_errors */
+         std::sync::Arc::new(ProtocolRegistry::default()),
++        None,
+     );
+     resource_thread.send(CoreResourceMsg::Exit(sender)).unwrap();
+     receiver.recv().unwrap();
 diff --git a/components/paint/painter.rs b/components/paint/painter.rs
 index 48da94c..4e45e42 100644
 --- a/components/paint/painter.rs
@@ -835,6 +969,58 @@ index cbdbb09..9593da1 100644
                      let t_i = primes
                          .iter()
                          .take(i - 1)
+diff --git a/components/servo/servo.rs b/components/servo/servo.rs
+index bb4fb92..413be8b 100644
+--- a/components/servo/servo.rs
++++ b/components/servo/servo.rs
+@@ -36,6 +36,7 @@ use net::embedder::NetToEmbedderMsg;
+ #[cfg(feature = "multiprocess")]
+ use net::image_cache::ImageCacheFactoryImpl;
+ use net::protocols::ProtocolRegistry;
++use net::request_interceptor::ResourceBlocker;
+ use net::resource_thread::new_resource_threads;
+ #[cfg(feature = "multiprocess")]
+ use net_traits::FetchThread;
+@@ -1079,6 +1080,7 @@ impl Servo {
+                 opts.certificate_path.clone(),
+                 opts.ignore_certificate_errors,
+                 protocols.clone(),
++                builder.resource_blocker,
+             );
+ 
+         let (private_storage_threads, public_storage_threads) = new_storage_threads(
+@@ -1541,6 +1543,7 @@ pub struct ServoBuilder {
+     preferences: Option<Box<Preferences>>,
+     event_loop_waker: Box<dyn EventLoopWaker>,
+     protocol_registry: ProtocolRegistry,
++    resource_blocker: Option<ResourceBlocker>,
+ }
+ 
+ impl Default for ServoBuilder {
+@@ -1550,6 +1553,7 @@ impl Default for ServoBuilder {
+             preferences: Default::default(),
+             event_loop_waker: Box::new(DefaultEventLoopWaker),
+             protocol_registry: Default::default(),
++            resource_blocker: None,
+         }
+     }
+ }
+@@ -1578,6 +1582,15 @@ impl ServoBuilder {
+         self.protocol_registry = protocol_registry;
+         self
+     }
++
++    /// Filter subresources on the network thread instead of dispatching resource-load delegates.
++    pub fn resource_blocker(
++        mut self,
++        blocker: impl Fn(&url::Url) -> bool + Send + Sync + 'static,
++    ) -> Self {
++        self.resource_blocker = Some(Arc::new(blocker));
++        self
++    }
+ }
+ 
+ #[cfg(feature = "multiprocess")]
 diff --git a/deny.toml b/deny.toml
 index 210b14b..0eea7b7 100644
 --- a/deny.toml
@@ -890,7 +1076,7 @@ index 06ab84a..409f07b 100644
              res.compile().unwrap();
          }
 diff --git a/ports/servoshell/desktop/app.rs b/ports/servoshell/desktop/app.rs
-index 3c15aa8..9431e1c 100644
+index 3c15aa8..58b887a 100644
 --- a/ports/servoshell/desktop/app.rs
 +++ b/ports/servoshell/desktop/app.rs
 @@ -20,6 +20,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy};
@@ -901,7 +1087,7 @@ index 3c15aa8..9431e1c 100644
  use crate::desktop::event_loop::ServoShellEventLoop;
  use crate::desktop::headed_window::HeadedWindow;
  use crate::desktop::headless_window::HeadlessWindow;
-@@ -92,6 +93,25 @@ impl App {
+@@ -92,11 +93,40 @@ impl App {
              protocols::resource::ResourceProtocolHandler::default(),
          );
  
@@ -924,10 +1110,26 @@ index 3c15aa8..9431e1c 100644
 +            self.preferences.network_http_disk_cache.clear();
 +        }
 +
++        let blocker = profile
++            .as_ref()
++            .map(|profile| profile.blocker.clone())
++            .unwrap_or_default();
++        if self.servoshell_preferences.webdriver_port.get().is_some() {
++            blocker.set_enabled(false);
++        }
          let servo_builder = ServoBuilder::default()
              .opts(self.opts.clone())
              .preferences(self.preferences.clone())
-@@ -135,6 +155,7 @@ impl App {
+             .protocol_registry(protocol_registry)
+-            .event_loop_waker(self.waker.clone());
++            .event_loop_waker(self.waker.clone())
++            .resource_blocker(move |url| {
++                url.host_str().is_some_and(|host| blocker.blocks_host(host))
++            });
+ 
+         let url = self.initial_url.as_url().clone();
+ 
+@@ -135,6 +165,7 @@ impl App {
                  .map(ServoshellGamepadDelegate::new)
                  .map(Rc::new),
          ));
@@ -935,7 +1137,18 @@ index 3c15aa8..9431e1c 100644
          let initial_url = self.initial_url.as_url().clone();
          running_state.open_window(
              platform_window,
-@@ -207,8 +228,8 @@ impl ApplicationHandler<AppEvent> for App {
+@@ -185,7 +216,9 @@ impl App {
+ 
+ impl ApplicationHandler<AppEvent> for App {
+     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+-        self.init(Some(event_loop));
++        if matches!(self.state, AppState::Initializing) {
++            self.init(Some(event_loop));
++        }
+     }
+ 
+     fn window_event(
+@@ -207,8 +240,8 @@ impl ApplicationHandler<AppEvent> for App {
              return;
          };
  
@@ -946,7 +1159,7 @@ index 3c15aa8..9431e1c 100644
          {
              headed_window.handle_winit_window_event(state.clone(), window, window_event);
          }
-@@ -229,8 +250,8 @@ impl ApplicationHandler<AppEvent> for App {
+@@ -229,8 +262,8 @@ impl ApplicationHandler<AppEvent> for App {
              AppEvent::Waker => (),
              AppEvent::Accessibility(ref event) => {
                  if let Some(window) =
@@ -958,7 +1171,7 @@ index 3c15aa8..9431e1c 100644
                      headed_window.handle_winit_app_event(state.clone(), app_event);
                  }
 diff --git a/ports/servoshell/desktop/gui.rs b/ports/servoshell/desktop/gui.rs
-index 84f78c9..76a9492 100644
+index 84f78c9..afe46b2 100644
 --- a/ports/servoshell/desktop/gui.rs
 +++ b/ports/servoshell/desktop/gui.rs
 @@ -45,7 +45,6 @@ use euclid::{Length, Point2D, Rect, Scale, Size2D};
@@ -1353,12 +1566,12 @@ index 84f78c9..76a9492 100644
 +            if changed {
 +                profile.save();
 +            }
-+            let mut blocking = !profile.blocking_disabled;
++            let mut blocking = profile.blocker.enabled();
 +            if ui
 +                .checkbox(&mut blocking, "Block ads and trackers by domain")
 +                .changed()
 +            {
-+                profile.blocking_disabled = !blocking;
++                profile.blocker.set_enabled(blocking);
 +                profile.save();
 +            }
 +            ui.separator();
@@ -1582,26 +1795,159 @@ index 399e0c4..5a3ad1b 100644
  /// Plumbs tracing spans into HiTrace, with the following caveats:
  ///
 diff --git a/ports/servoshell/parser.rs b/ports/servoshell/parser.rs
-index d10930e..57f6ec0 100644
+index d10930e..10b260d 100644
 --- a/ports/servoshell/parser.rs
 +++ b/ports/servoshell/parser.rs
-@@ -104,12 +104,13 @@ fn try_as_search_page(request: &str, searchpage: &str) -> Option<ServoUrl> {
+@@ -9,6 +9,9 @@ use servo::{ServoUrl, is_reg_domain};
+ 
+ #[cfg(not(any(target_os = "android", target_env = "ohos")))]
+ pub fn parse_url_or_filename(cwd: &Path, input: &str) -> Result<ServoUrl, ()> {
++    if Path::new(input).is_absolute() {
++        return url::Url::from_file_path(input).map(ServoUrl::from_url);
++    }
+     match ServoUrl::parse(input) {
+         Ok(url) => Ok(url),
+         Err(url::ParseError::RelativeUrlWithoutBase) => {
+@@ -25,44 +28,18 @@ pub fn get_default_url(
+     exists: impl FnOnce(&PathBuf) -> bool,
+     preferences: &crate::prefs::ServoShellPreferences,
+ ) -> ServoUrl {
+-    // If the url is not provided, we fallback to the homepage in prefs,
+-    // or a blank page in case the homepage is not set either.
+-    let mut new_url = None;
+-    let cmdline_url = url_opt.map(|s| s.to_string()).and_then(|url_string| {
+-        parse_url_or_filename(cwd.as_ref(), &url_string)
+-            .inspect_err(|&error| {
+-                log::warn!("URL parsing failed ({:?}).", error);
+-            })
+-            .ok()
+-    });
+-
+-    if let Some(url) = cmdline_url.clone() {
+-        // Check if the URL path corresponds to a file
+-        match (url.scheme(), url.host(), url.to_file_path()) {
+-            ("file", None, Ok(ref path)) if exists(path) => {
+-                new_url = cmdline_url;
+-            },
+-            (scheme, None, Err(_)) if is_localhost(scheme) || is_domain_like(scheme) => {
+-                new_url = ServoUrl::parse(&format!("http://{}:{}", scheme, url.path())).ok();
+-            },
+-            _ => {},
+-        }
+-    }
+-
+-    #[allow(
+-        clippy::collapsible_if,
+-        reason = "let chains are not available in 1.85"
+-    )]
+-    if new_url.is_none() {
+-        if let Some(url_opt) = url_opt {
+-            new_url = location_bar_input_to_url(url_opt, &preferences.searchpage);
++    let command_url = url_opt.and_then(|input| {
++        if let Ok(url) = parse_url_or_filename(cwd.as_ref(), input)
++            && let Ok(path) = url.to_file_path()
++            && exists(&path)
++        {
++            return Some(url);
+         }
+-    }
+-
+-    let pref_url = parse_url_or_filename(cwd.as_ref(), &preferences.homepage).ok();
+-    let blank_url = ServoUrl::parse("about:blank").ok();
+-
+-    new_url.or(pref_url).or(blank_url).unwrap()
++        location_bar_input_to_url(input, &preferences.searchpage)
++    });
++    command_url
++        .or_else(|| parse_url_or_filename(cwd.as_ref(), &preferences.homepage).ok())
++        .unwrap_or_else(|| ServoUrl::parse("about:blank").expect("Valid internal URL"))
+ }
+ 
+ /// Interpret an input URL.
+@@ -71,22 +48,19 @@ pub fn get_default_url(
+ /// interpret the string as a search term.
+ pub(crate) fn location_bar_input_to_url(request: &str, searchpage: &str) -> Option<ServoUrl> {
+     let request = request.trim();
+-    let input_url = ServoUrl::parse(request).ok();
+-    if let Some(url) = input_url {
+-        match (url.scheme(), url.host(), url.to_file_path()) {
+-            (scheme, None, Err(_)) if is_localhost(scheme) || is_domain_like(scheme) => {
+-                ServoUrl::parse(&format!("http://{}:{}", scheme, url.path())).ok()
+-            },
+-            _ => Some(url),
+-        }
+-    } else {
+-        try_as_file(request)
+-            .or_else(|| try_as_domain(request))
+-            .or_else(|| try_as_search_page(request, searchpage))
+-    }
++    try_as_file(request)
++        .or_else(|| try_as_domain(request))
++        .or_else(|| ServoUrl::parse(request).ok())
++        .or_else(|| try_as_search_page(request, searchpage))
+ }
+ 
+ fn try_as_file(request: &str) -> Option<ServoUrl> {
++    #[cfg(target_os = "windows")]
++    if Path::new(request).is_absolute() {
++        return url::Url::from_file_path(request)
++            .ok()
++            .map(ServoUrl::from_url);
++    }
+     if request.starts_with('/') {
+         return ServoUrl::parse(&format!("file://{}", request)).ok();
+     }
+@@ -94,24 +68,37 @@ fn try_as_file(request: &str) -> Option<ServoUrl> {
+ }
+ 
+ fn try_as_domain(request: &str) -> Option<ServoUrl> {
+-    if !request.contains(' ') && is_reg_domain(request) || is_domain_like(request) {
+-        return ServoUrl::parse(&format!("https://{}", request)).ok();
++    if request.contains(char::is_whitespace)
++        || request.contains("://")
++        || request.starts_with(['/', '\\'])
++    {
++        return None;
+     }
+-    None
++    let url = url::Url::parse(&format!("https://{request}")).ok()?;
++    if !url.username().is_empty() || url.password().is_some() {
++        return None;
++    }
++    let loopback = match url.host()? {
++        url::Host::Ipv4(ip) => ip.is_loopback(),
++        url::Host::Ipv6(ip) => ip.is_loopback(),
++        url::Host::Domain(host) if host.trim_end_matches('.') == "localhost" => true,
++        url::Host::Domain(host) => {
++            if !is_reg_domain(host) && (!host.contains('.') || host.starts_with('.')) {
++                return None;
++            }
++            false
++        },
++    };
++    if loopback {
++        return ServoUrl::parse(&format!("http://{request}")).ok();
++    }
++    Some(ServoUrl::from_url(url))
+ }
+ 
+ fn try_as_search_page(request: &str, searchpage: &str) -> Option<ServoUrl> {
      if request.is_empty() {
          return None;
      }
 -    ServoUrl::parse(&searchpage.replace("%s", request)).ok()
+-}
+-
+-fn is_domain_like(s: &str) -> bool {
+-    !s.starts_with('/') && s.contains('/') ||
+-        (!s.contains(' ') && !s.starts_with('.') && s.split('.').count() > 1)
+-}
+-
+-fn is_localhost(s: &str) -> bool {
+-    s == "localhost"
 +    let encoded: String = url::form_urlencoded::byte_serialize(request.as_bytes()).collect();
 +    ServoUrl::parse(&searchpage.replace("%s", &encoded.replace('+', "%20"))).ok()
  }
- 
- fn is_domain_like(s: &str) -> bool {
--    !s.starts_with('/') && s.contains('/') ||
--        (!s.contains(' ') && !s.starts_with('.') && s.split('.').count() > 1)
-+    !s.starts_with('/') && s.contains('/')
-+        || (!s.contains(' ') && !s.starts_with('.') && s.split('.').count() > 1)
- }
- 
- fn is_localhost(s: &str) -> bool {
 diff --git a/ports/servoshell/prefs.rs b/ports/servoshell/prefs.rs
 index 236106c..e634892 100644
 --- a/ports/servoshell/prefs.rs
@@ -1745,7 +2091,7 @@ index 236106c..e634892 100644
          local_script_source: cmd_args
              .local_script_source
 diff --git a/ports/servoshell/running_app_state.rs b/ports/servoshell/running_app_state.rs
-index 6ea85ea..0f67ff7 100644
+index 6ea85ea..c31af23 100644
 --- a/ports/servoshell/running_app_state.rs
 +++ b/ports/servoshell/running_app_state.rs
 @@ -39,6 +39,8 @@ use servo::{
@@ -1753,7 +2099,7 @@ index 6ea85ea..0f67ff7 100644
  use url::Url;
  
 +#[cfg(not(any(target_os = "android", target_env = "ohos")))]
-+use crate::desktop::browser_profile::{BrowserProfile, blocks_host};
++use crate::desktop::browser_profile::BrowserProfile;
  #[cfg(all(
      feature = "gamepad",
      not(any(target_os = "android", target_env = "ohos"))
@@ -1872,31 +2218,7 @@ index 6ea85ea..0f67ff7 100644
          {
              self.schedule_exit()
          }
-@@ -751,6 +780,23 @@ impl RunningAppState {
- }
- 
- impl WebViewDelegate for RunningAppState {
-+    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
-+    fn load_web_resource(&self, _webview: WebView, load: servo::WebResourceLoad) {
-+        if self.servoshell_preferences.webdriver_port.get().is_some() {
-+            return;
-+        }
-+        let request = load.request();
-+        let url = request.url.as_url();
-+        if !request.is_for_main_frame
-+            && url
-+                .host_str()
-+                .is_some_and(|host| blocks_host(self.browser_profile.borrow().as_ref(), host))
-+        {
-+            let response = servo::WebResourceResponse::new(url.clone());
-+            load.intercept(response).cancel();
-+        }
-+    }
-+
-     fn screen_geometry(&self, webview: WebView) -> Option<servo::ScreenGeometry> {
-         Some(self.platform_window_for_webview(&webview).screen_geometry())
-     }
-@@ -846,6 +892,14 @@ impl WebViewDelegate for RunningAppState {
+@@ -846,6 +875,14 @@ impl WebViewDelegate for RunningAppState {
      fn notify_load_status_changed(&self, webview: WebView, status: LoadStatus) {
          self.window_for_webview(&webview).set_needs_update();
  
