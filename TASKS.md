@@ -2,7 +2,8 @@
 
 ## P0 · release gate
 
-- [ ] Verify single-window RAM in the optimized build on Windows and Linux. The published alpha exceeds the 60 MB idle and 100 MB simple-page targets.
+- [x] Verify single-window RAM in the optimized build on Windows and Linux.
+- [ ] Meet the 60 MB idle and 100 MB simple-page RAM targets. Both measured builds exceed them.
 - [x] Confirm upstream Servo revision and official Linux baseline.
 - [x] Implement native shell overlay and run browser-profile unit tests.
 - [x] Compile, package, and smoke-test the audited browser on Linux.

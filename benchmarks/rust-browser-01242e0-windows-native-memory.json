@@ -1,0 +1,129 @@
+{
+  "host": "Windows-10-10.0.20348-SP0",
+  "scope": "Single headed window in a fresh profile, without WebDriver",
+  "memory_metric": "USS",
+  "samples": {
+    "baseline-balanced": {
+      "idle": [
+        {
+          "memory_mib": 145.2734375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 145.06640625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 145.28125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 160.08984375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 160.50390625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 160.41796875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    },
+    "candidate-balanced": {
+      "idle": [
+        {
+          "memory_mib": 142.92578125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 143.01171875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 143.203125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 157.48828125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.7800353289856975
+        },
+        {
+          "memory_mib": 158.22265625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 157.3125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    },
+    "candidate-ultra-lite": {
+      "idle": [
+        {
+          "memory_mib": 143.3984375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 142.94140625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 142.64453125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 158.0703125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 157.83984375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 158.4765625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    }
+  },
+  "median_mib": {
+    "baseline-balanced": {
+      "idle": 145.2734375,
+      "one_page": 160.41796875
+    },
+    "candidate-balanced": {
+      "idle": 143.01171875,
+      "one_page": 157.48828125
+    },
+    "candidate-ultra-lite": {
+      "idle": 142.94140625,
+      "one_page": 158.0703125
+    }
+  }
+}
