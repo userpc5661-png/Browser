@@ -449,6 +449,27 @@ index f19c294..a05bbe8 100644
  # If you need to temporarily test Servo with a local fork of some upstream
  # crate, add that here. Use the form:
  #
+diff --git a/components/config/prefs.rs b/components/config/prefs.rs
+index 012a04b..33a7341 100644
+--- a/components/config/prefs.rs
++++ b/components/config/prefs.rs
+@@ -260,6 +260,8 @@ pub struct Preferences {
+     /// useful when modifying the shaders, to ensure they all compile after each change is
+     /// made.
+     pub gfx_precache_shaders: bool,
++    /// Reduce WebRender shared texture atlas dimensions to limit allocation per atlas.
++    pub gfx_small_texture_atlases: bool,
+     /// Whether or not antialiasing is enabled for text rendering.
+     pub gfx_text_antialiasing_enabled: bool,
+     /// Whether or not subpixel antialiasing is enabled for text rendering.
+@@ -532,6 +534,7 @@ impl Preferences {
+             fonts_sans_serif: String::new(),
+             fonts_serif: String::new(),
+             gfx_precache_shaders: false,
++            gfx_small_texture_atlases: false,
+             gfx_text_antialiasing_enabled: true,
+             gfx_subpixel_text_antialiasing_enabled: true,
+             gfx_texture_swizzling_enabled: true,
 diff --git a/components/default-resources/resources/badcert.html b/components/default-resources/resources/badcert.html
 index 4933f5a..4521c38 100644
 --- a/components/default-resources/resources/badcert.html
@@ -667,6 +688,28 @@ index 897cc0d..fd23c5a 100644
                      let jar = http_state.cookie_jar.read();
                      servo_base::write_json_to_file(&*jar, config_dir, "cookie_jar.json");
                      let hsts = http_state.hsts_list.read();
+diff --git a/components/paint/painter.rs b/components/paint/painter.rs
+index 48da94c..4e45e42 100644
+--- a/components/paint/painter.rs
++++ b/components/paint/painter.rs
+@@ -253,6 +253,17 @@ impl Painter {
+                 enable_dithering: true,
+                 clear_color,
+                 upload_method,
++                texture_cache_config: if pref!(gfx_small_texture_atlases) {
++                    webrender::TextureCacheConfig {
++                        color8_linear_texture_size: 1024,
++                        color8_glyph_texture_size: 1024,
++                        alpha8_texture_size: 512,
++                        alpha8_glyph_texture_size: 1024,
++                        ..webrender::TextureCacheConfig::DEFAULT
++                    }
++                } else {
++                    webrender::TextureCacheConfig::DEFAULT
++                },
+                 workers,
+                 size_of_op: Some(servo_allocator::usable_size),
+                 // This ensures that we can use the `PainterId` as the `IdNamespace`, which allows mapping
 diff --git a/components/profile/system_reporter.rs b/components/profile/system_reporter.rs
 index a81e5e7..7b9c815 100644
 --- a/components/profile/system_reporter.rs
@@ -847,18 +890,18 @@ index 06ab84a..409f07b 100644
              res.compile().unwrap();
          }
 diff --git a/ports/servoshell/desktop/app.rs b/ports/servoshell/desktop/app.rs
-index 3c15aa8..dd12f69 100644
+index 3c15aa8..d9b8201 100644
 --- a/ports/servoshell/desktop/app.rs
 +++ b/ports/servoshell/desktop/app.rs
 @@ -20,6 +20,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy};
  use winit::window::WindowId;
  
  use super::event_loop::AppEvent;
-+use crate::desktop::browser_profile::BrowserProfile;
++use crate::desktop::browser_profile::{BrowserProfile, PerformanceMode};
  use crate::desktop::event_loop::ServoShellEventLoop;
  use crate::desktop::headed_window::HeadedWindow;
  use crate::desktop::headless_window::HeadlessWindow;
-@@ -92,6 +93,23 @@ impl App {
+@@ -92,6 +93,24 @@ impl App {
              protocols::resource::ResourceProtocolHandler::default(),
          );
  
@@ -873,6 +916,7 @@ index 3c15aa8..dd12f69 100644
 +            let (disk_bytes, memory_kib) = profile.mode.cache_limits();
 +            self.preferences.network_http_disk_cache_size = disk_bytes;
 +            self.preferences.network_http_cache_size = memory_kib;
++            self.preferences.gfx_small_texture_atlases |= profile.mode == PerformanceMode::UltraLite;
 +            self.servoshell_preferences.searchpage = profile.search.template().into();
 +        }
 +        if self.opts.temporary_storage {
@@ -882,7 +926,7 @@ index 3c15aa8..dd12f69 100644
          let servo_builder = ServoBuilder::default()
              .opts(self.opts.clone())
              .preferences(self.preferences.clone())
-@@ -135,6 +153,7 @@ impl App {
+@@ -135,6 +154,7 @@ impl App {
                  .map(ServoshellGamepadDelegate::new)
                  .map(Rc::new),
          ));
@@ -890,7 +934,7 @@ index 3c15aa8..dd12f69 100644
          let initial_url = self.initial_url.as_url().clone();
          running_state.open_window(
              platform_window,
-@@ -207,8 +226,8 @@ impl ApplicationHandler<AppEvent> for App {
+@@ -207,8 +227,8 @@ impl ApplicationHandler<AppEvent> for App {
              return;
          };
  
@@ -901,7 +945,7 @@ index 3c15aa8..dd12f69 100644
          {
              headed_window.handle_winit_window_event(state.clone(), window, window_event);
          }
-@@ -229,8 +248,8 @@ impl ApplicationHandler<AppEvent> for App {
+@@ -229,8 +249,8 @@ impl ApplicationHandler<AppEvent> for App {
              AppEvent::Waker => (),
              AppEvent::Accessibility(ref event) => {
                  if let Some(window) =
@@ -913,7 +957,7 @@ index 3c15aa8..dd12f69 100644
                      headed_window.handle_winit_app_event(state.clone(), app_event);
                  }
 diff --git a/ports/servoshell/desktop/gui.rs b/ports/servoshell/desktop/gui.rs
-index 84f78c9..1794b9b 100644
+index 84f78c9..76a9492 100644
 --- a/ports/servoshell/desktop/gui.rs
 +++ b/ports/servoshell/desktop/gui.rs
 @@ -45,7 +45,6 @@ use euclid::{Length, Point2D, Rect, Scale, Size2D};
@@ -1299,7 +1343,7 @@ index 84f78c9..1794b9b 100644
 +                    .changed();
 +            }
 +            ui.separator();
-+            ui.label("Cache policy · restart required");
++            ui.label("Memory settings · restart required");
 +            for mode in PerformanceMode::ALL {
 +                changed |= ui
 +                    .radio_value(&mut profile.mode, mode, mode.label())

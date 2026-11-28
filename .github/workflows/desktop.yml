@@ -143,6 +143,12 @@ jobs:
       - name: Test compiled Windows binary
         if: runner.os == 'Windows'
         run: python tests/smoke.py "${{ matrix.executable }}"
+      - name: Verify small texture atlases on Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/smoke.py "${{ matrix.executable }}" --small-texture-atlases --report dist/compact/smoke.json
+      - name: Verify small texture atlases on Windows
+        if: runner.os == 'Windows'
+        run: python tests/smoke.py "${{ matrix.executable }}" --small-texture-atlases --report dist/compact/smoke.json
       - name: Package the tested binary
         run: python scripts/package.py
       - name: Upload portable package and checksum
@@ -160,6 +166,24 @@ jobs:
       - name: Measure Windows startup and process resources
         if: runner.os == 'Windows'
         run: python benchmarks/benchmark.py "${{ matrix.executable }}" --output dist/benchmark.json
+      - name: Download published RAM baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: |
+          suffix=tar.gz
+          if [[ "$PLATFORM" == windows ]]; then suffix=zip; fi
+          archive="rust-browser-0.1.0-alpha-$PLATFORM-x86_64.$suffix"
+          gh release download v0.1.0-alpha --repo userpc5661-png/Browser --pattern "$archive" --pattern "$archive.sha256" --dir baseline
+          (cd baseline && sha256sum -c "$archive.sha256")
+          python -c 'import shutil,sys; shutil.unpack_archive(sys.argv[1], "baseline")' "baseline/$archive"
+      - name: Compare single-window memory on Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python benchmarks/native_memory.py "${{ matrix.executable }}" --baseline baseline/rust-browser/rust-browser
+      - name: Compare single-window memory on Windows
+        if: runner.os == 'Windows'
+        run: python benchmarks/native_memory.py "${{ matrix.executable }}" --baseline baseline/rust-browser/rust-browser.exe
       - name: Upload build logs and reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -168,6 +192,7 @@ jobs:
           path: |
             dist/*.log
             dist/*.json
+            dist/compact/
             .build/servo/target/cargo-timings/*.html
           if-no-files-found: warn
 

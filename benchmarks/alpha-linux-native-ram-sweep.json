@@ -1,0 +1,100 @@
+{
+  "build": "Published v0.1.0-alpha Linux x86_64",
+  "scope": "One normal window, fresh profile per sample, without WebDriver, Debian 13 Xvfb with Mesa software rendering",
+  "memory_metric": "PSS",
+  "samples": {
+    "default": [
+      {
+        "idle_mib": 231.0927734375,
+        "one_page_mib": 270.0302734375
+      },
+      {
+        "idle_mib": 231.3583984375,
+        "one_page_mib": 269.9443359375
+      },
+      {
+        "idle_mib": 230.0458984375,
+        "one_page_mib": 271.2255859375
+      },
+      {
+        "idle_mib": 230.2802734375,
+        "one_page_mib": 268.5771484375
+      }
+    ],
+    "compact": [
+      {
+        "idle_mib": 226.3740234375,
+        "one_page_mib": 263.7451171875
+      },
+      {
+        "idle_mib": 226.9248046875,
+        "one_page_mib": 265.1943359375
+      },
+      {
+        "idle_mib": 226.8466796875,
+        "one_page_mib": 264.5224609375
+      },
+      {
+        "idle_mib": 226.7099609375,
+        "one_page_mib": 266.6005859375
+      }
+    ],
+    "moderate-trim": [
+      {
+        "idle_mib": 228.5107421875,
+        "one_page_mib": 268.0322265625
+      },
+      {
+        "idle_mib": 230.8447265625,
+        "one_page_mib": 267.5556640625
+      },
+      {
+        "idle_mib": 230.4365234375,
+        "one_page_mib": 269.6123046875
+      },
+      {
+        "idle_mib": 230.1435546875,
+        "one_page_mib": 266.2841796875
+      }
+    ],
+    "mesa-no-opt": [
+      {
+        "idle_mib": 230.9169921875,
+        "one_page_mib": 271.9345703125
+      },
+      {
+        "idle_mib": 228.1943359375,
+        "one_page_mib": 267.5537109375
+      },
+      {
+        "idle_mib": 227.9248046875,
+        "one_page_mib": 267.2177734375
+      },
+      {
+        "idle_mib": 228.4794921875,
+        "one_page_mib": 267.0244140625
+      }
+    ]
+  },
+  "variants": {
+    "default": {},
+    "compact": {
+      "args": [
+        "--window-size",
+        "800x600"
+      ]
+    },
+    "moderate-trim": {
+      "env": {
+        "MALLOC_ARENA_MAX": "2",
+        "MALLOC_TRIM_THRESHOLD_": "65536",
+        "_RJEM_MALLOC_CONF": "dirty_decay_ms:1000,muzzy_decay_ms:0"
+      }
+    },
+    "mesa-no-opt": {
+      "env": {
+        "GALLIVM_PERF": "nopt"
+      }
+    }
+  }
+}

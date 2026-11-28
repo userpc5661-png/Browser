@@ -23,3 +23,9 @@ On the audited Linux build, `strip --strip-unneeded` reduced a test copy from 21
 ## On-demand memory report
 
 Open **Memory report** in the browser menu to inspect Servo process reports. It shows engine heap categories and available operating-system memory counters. The Linux report converts the kernel's KiB PSS counter to bytes before formatting. Use the benchmark sampler for CPU and comparable whole-process-tree totals.
+
+## Single-window RAM follow-up
+
+A direct measurement of the published Linux alpha on Debian 13/Xvfb found 230.69 MiB idle PSS and 269.99 MiB with a simple page in one native window and no WebDriver. The earlier automation measurements included extra browsing contexts. The single-window results still exceed both memory goals. A smaller 800×600 window measured 226.78 and 264.86 MiB. The allocator and Mesa tweaks tested in the same sweep moved the medians only slightly. [Raw measurements](benchmarks/alpha-linux-native-ram-sweep.json)
+
+The development build requests size-oriented Rust code generation while keeping thin LTO. Ultra Lite uses smaller WebRender shared texture atlases with the same maximum resource support. This can trade more atlas pages and cache churn for a smaller allocation per atlas. The comparison job measures the published binary, a Balanced candidate, and an Ultra Lite candidate on the same runner. It uses normal headed windows and fresh profiles.

@@ -25,6 +25,7 @@ def main():
     mach = "mach.bat" if os.name == "nt" else "mach"
     environment = os.environ.copy()
     environment.setdefault("CARGO_PROFILE_RELEASE_LTO", "thin")
+    environment.setdefault("CARGO_PROFILE_RELEASE_OPT_LEVEL", "s")
     environment.setdefault("CARGO_INCREMENTAL", "0")
     environment.setdefault("PYTHONUTF8", "1")
     with args.log.open("w", encoding="utf-8") as log:

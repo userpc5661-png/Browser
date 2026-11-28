@@ -79,12 +79,15 @@ def main():
     parser.add_argument("executable", type=Path)
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--upstream-baseline", action="store_true")
+    parser.add_argument("--small-texture-atlases", action="store_true")
     parser.add_argument("--report", type=Path, default=Path("dist/smoke.json"))
     args = parser.parse_args()
     passed = []
     with tempfile.TemporaryDirectory(prefix="rust-browser-smoke-") as temporary, site() as fixture:
         profile = Path(temporary) / "profile"
         command = servo_command(args.executable.resolve(), profile, headless=args.headless)
+        if args.small_texture_atlases:
+            command.extend(["--pref", "gfx_small_texture_atlases=true"])
         with open_driver(command, args.report.parent / "smoke-navigation.log", servo=True) as driver:
             test_navigation(driver, fixture)
         passed.extend(["local navigation", "CSS style", "JavaScript", "rendered pixel", "cookies", "new and closed WebDriver context"])
