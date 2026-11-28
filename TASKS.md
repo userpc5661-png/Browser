@@ -9,7 +9,7 @@
 - [x] Pass RustSec and Cargo Deny checks on the audited lockfile.
 - [ ] Review distribution notices and operating-system library advisories independently.
 - [x] Launch the extracted Linux package and verify its published checksum.
-- [ ] Verify Windows packaging and publish the cross-platform prerelease.
+- [x] Verify Windows packaging and publish the cross-platform prerelease.
 
 ## P1 · early browser functionality
 

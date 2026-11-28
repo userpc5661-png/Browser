@@ -37,3 +37,4 @@
 - Confirmed that Servo's built-in memory report generates live heap and process measurements. Its Linux PSS counter was scaled incorrectly. Corrected the KiB conversion and added access to the report from the native menu.
 
 - Commit `aab3636` passed native Windows and Linux release builds, smoke tests, and packaging in [CI](https://github.com/userpc5661-png/Browser/actions/runs/46110984336). Linux also passed offline startup, native tab and profile tests, strict TLS rejection, and the kernel-backed PSS check. The Windows job produced a portable ZIP and an unsigned setup EXE.
+- Published [Rust Browser 0.1.0 Alpha](https://github.com/userpc5661-png/Browser/releases/tag/v0.1.0-alpha) from the verified `aab3636` build. The release includes the Linux tarball, Windows portable ZIP, unsigned Windows setup EXE, and a verified SHA-256 checksum for each.
