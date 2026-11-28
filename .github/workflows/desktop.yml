@@ -176,7 +176,7 @@ jobs:
           if [[ "$PLATFORM" == windows ]]; then suffix=zip; fi
           archive="rust-browser-0.1.0-alpha-$PLATFORM-x86_64.$suffix"
           gh release download v0.1.0-alpha --repo userpc5661-png/Browser --pattern "$archive" --pattern "$archive.sha256" --dir baseline
-          (cd baseline && sha256sum -c "$archive.sha256")
+          python scripts/verify_sha256.py "baseline/$archive"
           python -c 'import shutil,sys; shutil.unpack_archive(sys.argv[1], "baseline")' "baseline/$archive"
       - name: Compare single-window memory on Linux
         if: runner.os == 'Linux'

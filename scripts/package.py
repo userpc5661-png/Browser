@@ -55,7 +55,7 @@ def main():
         with artifact.open("rb") as file:
             digest = hashlib.file_digest(file, "sha256").hexdigest()
         artifact.with_name(artifact.name + ".sha256").write_text(
-            f"{digest}  {artifact.name}\n", encoding="ascii",
+            f"{digest}  {artifact.name}\n", encoding="ascii", newline="\n",
         )
         print(artifact)
 
