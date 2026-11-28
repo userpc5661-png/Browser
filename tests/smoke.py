@@ -1,10 +1,14 @@
 """Exercise the compiled browser against a deterministic loopback fixture."""
 
 import argparse
+import base64
+import io
 import json
 import tempfile
 import time
 from pathlib import Path
+
+from PIL import Image
 
 from browser_harness import open_driver, servo_command, site
 
@@ -23,6 +27,9 @@ def test_navigation(driver, fixture):
     driver.navigate(fixture)
     expect_title(driver, "Script executed")
     assert driver.script("return getComputedStyle(document.querySelector('#marker')).backgroundColor;") == "rgb(37, 191, 128)"
+    png = base64.b64decode(driver.command("GET", "/screenshot"))
+    with Image.open(io.BytesIO(png)) as screenshot:
+        assert screenshot.convert("RGB").getpixel((45, 45)) == (37, 191, 128)
     assert "rust_browser_fixture=present" in driver.script("return document.cookie;")
     driver.navigate(fixture + "?next=1")
     expect_title(driver, "Second fixture")
@@ -49,14 +56,22 @@ def test_isolation(executable, profile, fixture, args):
     with open_driver(first, args.report.parent / "smoke-regular.log") as ordinary:
         ordinary.navigate(fixture)
         ordinary.script("localStorage.setItem('shared_check', 'present');")
+        ordinary.script("document.cookie = 'shared_cookie=present; Max-Age=7200; Path=/';")
         assert ordinary.script("return localStorage.getItem('shared_check');") == "present"
+    with open_driver(first, args.report.parent / "smoke-regular-reopen.log") as ordinary:
+        ordinary.navigate(fixture)
+        assert ordinary.script("return localStorage.getItem('shared_check');") == "present"
+        assert "shared_cookie=present" in ordinary.script("return document.cookie;")
     with open_driver(private, args.report.parent / "smoke-private.log") as isolated:
         isolated.navigate(fixture)
         assert isolated.script("return localStorage.getItem('shared_check');") is None
+        assert "shared_cookie=present" not in isolated.script("return document.cookie;")
         isolated.script("localStorage.setItem('private_check', 'present');")
+        isolated.script("document.cookie = 'private_cookie=present; Max-Age=7200; Path=/';")
     with open_driver(private, args.report.parent / "smoke-private-reopen.log") as isolated:
         isolated.navigate(fixture)
         assert isolated.script("return localStorage.getItem('private_check');") is None
+        assert "private_cookie=present" not in isolated.script("return document.cookie;")
 
 
 def main():
@@ -72,7 +87,7 @@ def main():
         command = servo_command(args.executable.resolve(), profile, headless=args.headless)
         with open_driver(command, args.report.parent / "smoke-navigation.log") as driver:
             test_navigation(driver, fixture)
-        passed.extend(["local navigation", "CSS style", "JavaScript", "cookies", "new and closed WebDriver context"])
+        passed.extend(["local navigation", "CSS style", "JavaScript", "rendered pixel", "cookies", "new and closed WebDriver context"])
         if not args.upstream_baseline:
             test_isolation(args.executable.resolve(), profile, fixture, args)
             passed.append("private storage isolation")

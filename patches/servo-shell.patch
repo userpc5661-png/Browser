@@ -27,6 +27,32 @@ index 3ebfbd4..c4a16b3 100644
          {
              let Ok(max_disk_cache_size) = pref!(network_http_disk_cache_size).try_into() else {
                  return (None, MemoryCacheLifecycle::empty());
+diff --git a/components/net/resource_thread.rs b/components/net/resource_thread.rs
+index 897cc0d..fd23c5a 100644
+--- a/components/net/resource_thread.rs
++++ b/components/net/resource_thread.rs
+@@ -204,10 +204,10 @@ fn create_http_states(
+     embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
+ ) -> (Arc<HttpState>, Arc<HttpState>) {
+     let mut hsts_list = HstsList::default();
+-    let mut auth_cache = AuthCache::default();
++    // Keep HTTP authentication credentials in memory for the lifetime of the process.
++    let auth_cache = AuthCache::default();
+     let mut cookie_jar = CookieStorage::new(150);
+     if let Some(config_dir) = config_dir {
+-        servo_base::read_json_from_file(&mut auth_cache, config_dir, "auth_cache.json");
+         servo_base::read_json_from_file(&mut hsts_list, config_dir, "hsts_list.json");
+         servo_base::read_json_from_file(&mut cookie_jar, config_dir, "cookie_jar.json");
+     }
+@@ -664,8 +664,6 @@ impl ResourceChannelManager {
+             },
+             CoreResourceMsg::Exit(sender) => {
+                 if let Some(ref config_dir) = self.config_dir {
+-                    let auth_cache = http_state.auth_cache.read();
+-                    servo_base::write_json_to_file(&*auth_cache, config_dir, "auth_cache.json");
+                     let jar = http_state.cookie_jar.read();
+                     servo_base::write_json_to_file(&*jar, config_dir, "cookie_jar.json");
+                     let hsts = http_state.hsts_list.read();
 diff --git a/ports/servoshell/Cargo.toml b/ports/servoshell/Cargo.toml
 index f5a6577..7044494 100644
 --- a/ports/servoshell/Cargo.toml
@@ -44,6 +70,19 @@ index f5a6577..7044494 100644
  
  [features]
  # Don't add new features to `default` directly. Add to `default_base` instead.
+diff --git a/ports/servoshell/build.rs b/ports/servoshell/build.rs
+index 06ab84a..409f07b 100644
+--- a/ports/servoshell/build.rs
++++ b/ports/servoshell/build.rs
+@@ -52,7 +52,7 @@ fn main() -> Result<(), Box<dyn Error>> {
+         #[cfg(windows)]
+         {
+             let mut res = winresource::WindowsResource::new();
+-            res.set_icon("../../resources/servo.ico");
++            res.set_icon("../../resources/rust-browser.ico");
+             res.set_manifest_file("platform/windows/servoshell.exe.manifest");
+             res.compile().unwrap();
+         }
 diff --git a/ports/servoshell/desktop/app.rs b/ports/servoshell/desktop/app.rs
 index 3c15aa8..dd12f69 100644
 --- a/ports/servoshell/desktop/app.rs
@@ -111,7 +150,7 @@ index 3c15aa8..dd12f69 100644
                      headed_window.handle_winit_app_event(state.clone(), app_event);
                  }
 diff --git a/ports/servoshell/desktop/gui.rs b/ports/servoshell/desktop/gui.rs
-index 84f78c9..5d3657a 100644
+index 84f78c9..de39f87 100644
 --- a/ports/servoshell/desktop/gui.rs
 +++ b/ports/servoshell/desktop/gui.rs
 @@ -45,7 +45,6 @@ use euclid::{Length, Point2D, Rect, Scale, Size2D};
@@ -353,7 +392,7 @@ index 84f78c9..5d3657a 100644
      }
  
      /// Returns true if a redraw is required after handling the provided event.
-@@ -804,6 +812,169 @@ impl Gui {
+@@ -804,6 +812,168 @@ impl Gui {
      }
  }
  
@@ -496,10 +535,9 @@ index 84f78c9..5d3657a 100644
 +            }
 +            ui.separator();
 +            ui.menu_button("Clear history", |ui| {
-+                if ui.button("Clear history and saved tabs").clicked() {
++                if ui.button("Clear history and recently closed").clicked() {
 +                    profile.history.clear();
 +                    profile.recent.clear();
-+                    profile.session.clear();
 +                    profile.save();
 +                    ui.close();
 +                }
@@ -524,7 +562,7 @@ index 84f78c9..5d3657a 100644
      let width = image.width as usize;
      let height = image.height as usize;
 diff --git a/ports/servoshell/desktop/headed_window.rs b/ports/servoshell/desktop/headed_window.rs
-index 7572dfb..7960038 100644
+index 7572dfb..191c40e 100644
 --- a/ports/servoshell/desktop/headed_window.rs
 +++ b/ports/servoshell/desktop/headed_window.rs
 @@ -57,7 +57,7 @@ use crate::window::{
@@ -536,6 +574,15 @@ index 7572dfb..7960038 100644
  
  pub struct HeadedWindow {
      /// The [`EventLoopProxy`] for this [`HeadedWindow`].
+@@ -139,7 +139,7 @@ impl HeadedWindow {
+ 
+         #[cfg(any(target_os = "linux", target_os = "windows"))]
+         {
+-            let icon_bytes = include_bytes!("../../../resources/servo_64.png");
++            let icon_bytes = include_bytes!("../../../resources/rust-browser-64.png");
+             winit_window.set_window_icon(Some(load_icon(icon_bytes)));
+         }
+ 
 @@ -343,7 +343,9 @@ impl HeadedWindow {
          let mut handled = true;
          ShortcutMatcher::from_event(key_event.event.clone())

@@ -7,3 +7,6 @@
 - Verified the SHA-256 of the official Linux release archive and confirmed its engine version. Ran headless fixture smoke tests on the upstream executable covering navigation, CSS, JavaScript, cookies, and opening and closing a WebDriver context.
 - Implemented the desktop overlay and built its standalone profile test crate. Linux passed all three unit tests covering profile round-trip and concurrent writer behavior, URL sanitization, and hostname matching.
 - Added source preparation, native build and packaging commands, Windows and Linux jobs, dependency checks, and benchmark tooling. Product build and package validation remain in progress.
+
+- Pushed the desktop overlay and CI to [rust-browser-alpha](https://github.com/userpc5661-png/Browser/tree/rust-browser-alpha). The first CI run found a Windows patch preparation error, a format mismatch, and six RustSec findings in the upstream workspace lockfile. Cargo Deny accepted the workspace license policy. The release job remains gated on the audit.
+- Recorded three warm iterations and a first-profile launch for the official Linux upstream baseline. The headless run measured 107.54 MiB idle PSS, 134.14 MiB on the local fixture, 0.50% of one core idle, and 370.05 ms warm WebDriver startup. These measurements apply to upstream Servo, before the Rust Browser changes.

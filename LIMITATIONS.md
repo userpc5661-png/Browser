@@ -6,5 +6,5 @@
 - Download management and safe handling of attachment or download-attribute workflows, find in page, a browser-level stop button, persistent site permission controls, and cookie deletion need upstream APIs or additional integration.
 - Upstream error rendering and prompts vary by platform and content. The HTTP(S) toolbar label conveys the URL scheme. It does not assert certificate status or absence of mixed content.
 - The three memory modes size HTTP caches. Timed suspension, unload protection, tab discarding, foreground-aware throttling, a resource monitor, and explicit browser-wide memory limits are pending.
-- The portable Windows installer is unsigned and a renamed Servo installer is not distributed. AppImage, DEB, RPM, and Windows installer work remain open.
+- Windows ZIP and Linux tarball are the current packaging targets. An installer with the product's own upgrade identity and signed installation assets, AppImage, DEB, and RPM remain open.
 - Current compatibility follows the pinned Servo release. Modern application sites may require APIs outside its stable preferences. Check [BENCHMARKS.md](BENCHMARKS.md) for the distinction between navigation and functional compatibility.

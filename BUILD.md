@@ -20,7 +20,7 @@ xvfb-run -a python3 tests/smoke.py .build/servo/target/release/servoshell
 python3 scripts/package.py
 ```
 
-Install Xvfb and xauth before running the GUI smoke test on a machine without a display. End users need the Servo Linux runtime libraries, including EGL/OpenGL, fontconfig, libxkbcommon, libudev, and the GStreamer libraries and plugins. Run `ldd rust-browser` on the extracted executable to diagnose missing shared libraries. The archive has a desktop entry and an application icon. To install the desktop integration for the current user, put the executable on the application launcher's PATH and copy those files to `~/.local/share/applications` and `~/.local/share/icons/hicolor/scalable/apps`.
+Install Pillow in the Python environment for the smoke test. Install Xvfb and xauth before running the GUI smoke test on a machine without a display. End users need the Servo Linux runtime libraries, including EGL/OpenGL, fontconfig, libxkbcommon, libudev, and the GStreamer libraries and plugins. Run `ldd rust-browser` on the extracted executable to diagnose missing shared libraries. The archive has a desktop entry and an application icon. To install the desktop integration for the current user, put the executable on the application launcher's PATH and copy those files to `~/.local/share/applications` and `~/.local/share/icons/hicolor/scalable/apps`.
 
 ## Windows 10/11 x86-64
 
@@ -37,6 +37,7 @@ Set-Location ../..
 py -3 scripts/build.py
 .\.build\servo\target\release\servoshell.exe https://example.com/
 .\.build\servo\target\release\servoshell.exe --private
+py -3 -m pip install pillow==12.2.0
 py -3 tests/smoke.py .build/servo/target/release/servoshell.exe
 py -3 scripts/package.py
 ```

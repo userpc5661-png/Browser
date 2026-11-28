@@ -1,6 +1,7 @@
 """Fetch the exact Servo commit and apply the Rust Browser source overlay."""
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -28,8 +29,12 @@ def prepare(source):
         if any(source.iterdir()):
             raise ValueError(f"Refusing to initialize a nonempty directory: {source}")
         git(source, "init").check_returncode()
+    if os.name == "nt":
+        git(source, "config", "core.longpaths", "true")
     head = git(source, "rev-parse", "HEAD", check=False)
     if head.returncode:
+        # Check out the pinned LF source exactly as stored in Git on all hosts.
+        git(source, "config", "core.autocrlf", "false")
         subprocess.run(
             ["git", "-C", str(source), "fetch", "--depth=1",
              "https://github.com/servo/servo.git", revision],
@@ -41,10 +46,11 @@ def prepare(source):
         raise ValueError(f"Expected Servo {revision} in {source}, got {head.stdout.strip()}.")
 
     patch = ROOT / "patches" / "servo-shell.patch"
-    if git(source, "apply", "--check", str(patch), check=False).returncode == 0:
+    check = git(source, "apply", "--check", str(patch), check=False)
+    if check.returncode == 0:
         git(source, "apply", str(patch))
     elif git(source, "apply", "--reverse", "--check", str(patch), check=False).returncode != 0:
-        raise ValueError("The Servo tree has conflicting changes. Prepare a clean directory.")
+        raise ValueError(f"The Servo tree has conflicting changes. Prepare a clean directory.\n{check.stderr}")
 
     overlay = ROOT / "overlay"
     for item in sorted(overlay.rglob("*")):
