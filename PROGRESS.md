@@ -30,3 +30,6 @@
 - Verified an experimental Linux symbol-stripped copy against all seven smoke checks. The executable was 25.4% smaller and showed no idle-memory improvement. The CI package retains its original checksum and symbols.
 
 - A loopback HTTPS test on the audited binary confirmed default rejection of an untrusted certificate. It also exposed an upstream temporary exception control in the error page. The new revision removes that UI and its network handler. A CI regression test uses a trusted local control to verify the fixture and expects the product to reject the untrusted connection without an override.
+
+- The first fully compiled Windows job reached Cargo's optimized release completion. Python then failed to write Unicode output to the runner's cp1252 console, so the job stopped before smoke testing or packaging. The build wrapper now emits UTF-8 and writes each line to the build log before mirroring it to the console.
+- The audited Linux product decoded and played a local VP8 WebM using GStreamer. YouTube's public landing page failed with a connection error in this environment.

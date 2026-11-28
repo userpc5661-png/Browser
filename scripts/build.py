@@ -4,12 +4,15 @@ import argparse
 import os
 import platform
 import subprocess
+import sys
 from pathlib import Path
 
 from prepare import ROOT, prepare
 
 
 def main():
+    # Hosted Windows consoles can otherwise reject Unicode from Servo and WiX.
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT / ".build" / "servo")
     parser.add_argument("--log", type=Path, default=ROOT / "dist" / "build.log")
@@ -23,6 +26,7 @@ def main():
     environment = os.environ.copy()
     environment.setdefault("CARGO_PROFILE_RELEASE_LTO", "thin")
     environment.setdefault("CARGO_INCREMENTAL", "0")
+    environment.setdefault("PYTHONUTF8", "1")
     with args.log.open("w", encoding="utf-8") as log:
         with subprocess.Popen(
             [str(source / mach), "build", "--release", "--locked"],
@@ -30,9 +34,9 @@ def main():
             stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
         ) as process:
             for line in process.stdout:
-                print(line, end="", flush=True)
                 log.write(line)
                 log.flush()
+                print(line, end="", flush=True)
             return process.wait()
 
 

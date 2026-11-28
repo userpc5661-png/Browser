@@ -71,6 +71,7 @@ jobs:
     timeout-minutes: 110
     env:
       CARGO_TERM_COLOR: never
+      PYTHONUTF8: '1'
       RUST_BACKTRACE: '1'
     steps:
       - uses: actions/checkout@v6
