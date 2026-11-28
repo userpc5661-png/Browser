@@ -1,0 +1,14 @@
+# Rust Browser · 0.1.0 Alpha
+
+A native Rust desktop browser based on the official Servo engine and ServoShell's egui and winit interface. It uses SpiderMonkey for JavaScript and Servo's rendering pipeline.
+
+The product source is a small overlay on [Servo 0.8.0](https://github.com/servo/servo/releases/tag/v0.8.0), pinned by full commit in [servo-revision.txt](servo-revision.txt). Windows and Linux x86-64 are the target platforms.
+
+- [Build and run](BUILD.md)
+- [Verify build status and obtain artifacts](https://github.com/userpc5661-png/Browser/actions)
+- [Architecture](ARCHITECTURE.md)
+- [Security and reporting](SECURITY.md)
+- [Performance targets](PERFORMANCE.md) and [benchmark instructions](BENCHMARKS.md)
+- [Limitations](LIMITATIONS.md), [progress](PROGRESS.md), and [priorities](TASKS.md)
+
+The release workflow publishes a prerelease only after the tagged Windows and Linux jobs have built and tested both packages. See [Releases](https://github.com/userpc5661-png/Browser/releases).

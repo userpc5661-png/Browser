@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Rust Browser fixture</title>
+<style>
+  html,body { margin: 0; min-height: 100%; background: #182038; color: #fff }
+  #marker { position:absolute; inset: 0 auto auto 0; width:240px; height:240px; background: #b00020 }
+  #marker.ready { background: #25bf80 }
+  main { margin: 260px 32px 0; min-height: 2200px }
+</style>
+<div id="marker"></div>
+<main><h1>Rust Browser test fixture</h1><a id="next" href="/render.html?next=1">Next page</a></main>
+<script>
+  document.querySelector("#marker").className = "ready";
+  document.title = location.search ? "Second fixture" : "Script executed";
+  document.cookie = "rust_browser_fixture=present; SameSite=Lax; Path=/";
+</script>
+</html>
