@@ -32,6 +32,12 @@ python3 benchmarks/native_memory.py .build/servo/target/release/servoshell --bas
 py -3 benchmarks/native_memory.py .build/servo/target/release/servoshell.exe --baseline C:/path/to/extracted/rust-browser.exe --output benchmarks/native-windows.json
 ```
 
+On Linux, use `xdotool` under an isolated X11 display to measure one, five, and ten real tabs. The script also measures three seconds after closing nine tabs and checks the saved session against the intended tab sequence.
+
+```bash
+xvfb-run -a python3 benchmarks/native_tabs_linux.py /path/to/rust-browser --output benchmarks/native-tabs-linux.json
+```
+
 ## Recorded Linux upstream run
 
 [Local benchmark](benchmarks/servo-0.8.0-linux-headless.json), [compiled baseline smoke checks](benchmarks/servo-0.8.0-linux-smoke.json), and [public-site navigation samples](benchmarks/servo-0.8.0-linux-public-sites.json) were collected using the verified official Servo 0.8.0 binary. The public landing-page run reached Example, Wikipedia, Google, GitHub, Reddit, ChatGPT, and Instagram. YouTube returned a browser error page. This observation does not establish which network or engine behavior caused the failure.

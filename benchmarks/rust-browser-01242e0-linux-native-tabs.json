@@ -1,0 +1,73 @@
+{
+  "display": "Debian 13 Xvfb, Mesa software rendering",
+  "baseline": {
+    "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "scope": "Local fixture in one native X11 window, without WebDriver",
+    "mode": "Balanced",
+    "samples_mib_pss": [
+      {
+        "new_tab": 260.6416015625,
+        "1": 274.59765625,
+        "5": 311.23046875,
+        "10": 345.96484375,
+        "after_closing_nine": 338.34765625
+      },
+      {
+        "new_tab": 260.80859375,
+        "1": 272.62109375,
+        "5": 310.87890625,
+        "10": 345.9140625,
+        "after_closing_nine": 334.4140625
+      },
+      {
+        "new_tab": 261.2265625,
+        "1": 274.0078125,
+        "5": 318.478515625,
+        "10": 349.205078125,
+        "after_closing_nine": 339.595703125
+      }
+    ],
+    "median_mib_pss": {
+      "new_tab": 260.80859375,
+      "1": 274.0078125,
+      "5": 311.23046875,
+      "10": 345.96484375,
+      "after_closing_nine": 338.34765625
+    }
+  },
+  "candidate": {
+    "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "scope": "Local fixture in one native X11 window, without WebDriver",
+    "mode": "Ultra Lite",
+    "samples_mib_pss": [
+      {
+        "new_tab": 228.2822265625,
+        "1": 241.0009765625,
+        "5": 275.6533203125,
+        "10": 314.5498046875,
+        "after_closing_nine": 306.0888671875
+      },
+      {
+        "new_tab": 229.2763671875,
+        "1": 241.8623046875,
+        "5": 286.2255859375,
+        "10": 315.0615234375,
+        "after_closing_nine": 303.4091796875
+      },
+      {
+        "new_tab": 227.5517578125,
+        "1": 239.1298828125,
+        "5": 277.5087890625,
+        "10": 314.4970703125,
+        "after_closing_nine": 306.4501953125
+      }
+    ],
+    "median_mib_pss": {
+      "new_tab": 228.2822265625,
+      "1": 241.0009765625,
+      "5": 277.5087890625,
+      "10": 314.5498046875,
+      "after_closing_nine": 306.0888671875
+    }
+  }
+}

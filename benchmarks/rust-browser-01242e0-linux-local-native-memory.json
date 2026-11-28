@@ -1,0 +1,130 @@
+{
+  "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "scope": "Single headed window in a fresh profile, without WebDriver",
+  "memory_metric": "PSS",
+  "samples": {
+    "baseline-balanced": {
+      "idle": [
+        {
+          "memory_mib": 228.05859375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 228.67578125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 228.484375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 267.05859375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 266.0234375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 266.98828125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    },
+    "candidate-balanced": {
+      "idle": [
+        {
+          "memory_mib": 222.40625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 222.2958984375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 222.35546875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.49797905855828517
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 258.609375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 258.5234375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 259.1015625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.49952160815583374
+        }
+      ]
+    },
+    "candidate-ultra-lite": {
+      "idle": [
+        {
+          "memory_mib": 210.01171875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 210.32421875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 209.9609375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 234.1484375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 234.1484375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 235.8671875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    }
+  },
+  "median_mib": {
+    "baseline-balanced": {
+      "idle": 228.484375,
+      "one_page": 266.98828125
+    },
+    "candidate-balanced": {
+      "idle": 222.35546875,
+      "one_page": 258.609375
+    },
+    "candidate-ultra-lite": {
+      "idle": 210.01171875,
+      "one_page": 234.1484375
+    }
+  },
+  "display": "Debian 13 Xvfb, Mesa software rendering"
+}
