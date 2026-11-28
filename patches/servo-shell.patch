@@ -667,6 +667,21 @@ index 897cc0d..fd23c5a 100644
                      let jar = http_state.cookie_jar.read();
                      servo_base::write_json_to_file(&*jar, config_dir, "cookie_jar.json");
                      let hsts = http_state.hsts_list.read();
+diff --git a/components/profile/system_reporter.rs b/components/profile/system_reporter.rs
+index a81e5e7..7b9c815 100644
+--- a/components/profile/system_reporter.rs
++++ b/components/profile/system_reporter.rs
+@@ -185,8 +185,8 @@ fn proportional_set_size() -> Option<usize> {
+         .find(|string| string.contains("Pss:"))?;
+ 
+     // String looks like: "Pss:                 227 kB"
+-    let pss_str = pss_line.split_whitespace().nth(1)?;
+-    pss_str.parse().ok()
++    let kibibytes: usize = pss_line.split_whitespace().nth(1)?.parse().ok()?;
++    kibibytes.checked_mul(1024)
+ }
+ 
+ #[cfg(not(target_os = "linux"))]
 diff --git a/components/script/dom/servoparser/mod.rs b/components/script/dom/servoparser/mod.rs
 index 978d9da..fa3a0a1 100644
 --- a/components/script/dom/servoparser/mod.rs
@@ -898,7 +913,7 @@ index 3c15aa8..dd12f69 100644
                      headed_window.handle_winit_app_event(state.clone(), app_event);
                  }
 diff --git a/ports/servoshell/desktop/gui.rs b/ports/servoshell/desktop/gui.rs
-index 84f78c9..c5f03e5 100644
+index 84f78c9..1794b9b 100644
 --- a/ports/servoshell/desktop/gui.rs
 +++ b/ports/servoshell/desktop/gui.rs
 @@ -45,7 +45,6 @@ use euclid::{Length, Point2D, Rect, Scale, Size2D};
@@ -1153,7 +1168,7 @@ index 84f78c9..c5f03e5 100644
      }
  
      /// Returns true if a redraw is required after handling the provided event.
-@@ -804,6 +818,181 @@ impl Gui {
+@@ -804,6 +818,186 @@ impl Gui {
      }
  }
  
@@ -1322,6 +1337,11 @@ index 84f78c9..c5f03e5 100644
 +            ui.close();
 +        }
 +    });
++    if ui.button("Memory report").clicked() {
++        let url = Url::parse("about:memory").expect("Valid internal memory URL");
++        window.queue_user_interface_command(UserInterfaceCommand::OpenTab(url));
++        ui.close();
++    }
 +    let mut experimental = state.experimental_preferences_enabled();
 +    if ui
 +        .checkbox(&mut experimental, "Experimental web features")

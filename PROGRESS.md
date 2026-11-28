@@ -33,3 +33,5 @@
 
 - The first fully compiled Windows job reached Cargo's optimized release completion. Python then failed to write Unicode output to the runner's cp1252 console, so the job stopped before smoke testing or packaging. The build wrapper now emits UTF-8 and writes each line to the build log before mirroring it to the console.
 - The audited Linux product decoded and played a local VP8 WebM using GStreamer. YouTube's public landing page failed with a connection error in this environment.
+
+- Confirmed that Servo's built-in memory report generates live heap and process measurements. Its Linux PSS counter was scaled incorrectly. Corrected the KiB conversion and added access to the report from the native menu.

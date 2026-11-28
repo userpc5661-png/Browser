@@ -19,3 +19,7 @@ The resolved Linux x86-64 ServoShell release graph contains 786 unique packages 
 ## Measured executable-size experiment
 
 On the audited Linux build, `strip --strip-unneeded` reduced a test copy from 211,745,800 to 158,040,368 bytes, a 25.4% reduction. The copy passed all seven smoke checks. In the same machine's X11 test, median idle PSS was 326.07 MiB for the original and 327.07 MiB for the stripped copy. Symbol removal reduces distribution size. It did not reduce idle RAM in this test. The published package retains its original checksum and symbols. [Raw experiment](benchmarks/rust-browser-76d879c-linux-strip-experiment.json)
+
+## On-demand memory report
+
+Open **Memory report** in the browser menu to inspect Servo process reports. It shows engine heap categories and available operating-system memory counters. The Linux report converts the kernel's KiB PSS counter to bytes before formatting. Use the benchmark sampler for CPU and comparable whole-process-tree totals.

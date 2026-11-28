@@ -134,6 +134,9 @@ jobs:
       - name: Verify Linux certificate rejection
         if: runner.os == 'Linux'
         run: xvfb-run -a python tests/tls_linux.py "${{ matrix.executable }}"
+      - name: Verify Linux memory report units
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/memory_linux.py "${{ matrix.executable }}"
       - name: Test Linux native tab shortcuts and saved profile
         if: runner.os == 'Linux'
         run: xvfb-run -a python tests/native_linux.py "${{ matrix.executable }}"
