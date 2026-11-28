@@ -1,0 +1,16 @@
+Rust Browser includes source and resources from Servo 0.8.0
+(4e136d8ef31b7c4748fbfac606ca463f3efd7537).
+Copyright The Servo Project Developers and individual contributors.
+
+The browser's MPL-covered source is available from
+https://github.com/userpc5661-png/Browser and
+https://github.com/servo/servo/tree/4e136d8ef31b7c4748fbfac606ca463f3efd7537 .
+The repository's patch and overlay show the product modifications.
+
+Servo's upstream LICENSE and file-specific license headers apply.
+Its Rust dependency versions and source locations are in upstream Cargo.lock.
+The upstream deny.toml records the workspace license policy.
+SpiderMonkey, WebRender, egui, winit, and GStreamer retain their own
+licenses. Consult the dependency license files and platform package
+distributions for complete attribution terms. A full binary distribution
+license inventory still needs to be reviewed before general distribution.

@@ -1,0 +1,1235 @@
+diff --git a/components/net/disk_cache.rs b/components/net/disk_cache.rs
+index 3ebfbd4..c4a16b3 100644
+--- a/components/net/disk_cache.rs
++++ b/components/net/disk_cache.rs
+@@ -88,12 +88,7 @@ fn storage_dir() -> Option<PathBuf> {
+         disk_storage_path.is_empty(),
+     ) {
+         (false, false) => Some(disk_storage_path.into()),
+-        (true, true) => {
+-            let tmp_dir = tempfile::tempdir().unwrap();
+-            let mut path = tmp_dir.path().to_path_buf();
+-            path.set_file_name("cache.sqlite3");
+-            Some(path)
+-        },
++        (true, true) => None,
+         (true, false) => {
+             error!(
+                 "Temporary storage cannot be set with explicit disk storage path. Disabling http_disk_cache"
+@@ -114,8 +109,8 @@ impl DiskCache {
+         // For private browsing we currently do not want to store any disk cache.
+         let disk_cache_path = storage_dir();
+ 
+-        if let Some(disk_cache_path) = disk_cache_path &&
+-            cache_assignment == HttpCacheAssignment::Public
++        if let Some(disk_cache_path) = disk_cache_path
++            && cache_assignment == HttpCacheAssignment::Public
+         {
+             let Ok(max_disk_cache_size) = pref!(network_http_disk_cache_size).try_into() else {
+                 return (None, MemoryCacheLifecycle::empty());
+diff --git a/ports/servoshell/Cargo.toml b/ports/servoshell/Cargo.toml
+index f5a6577..7044494 100644
+--- a/ports/servoshell/Cargo.toml
++++ b/ports/servoshell/Cargo.toml
+@@ -27,10 +27,10 @@ workspace = true
+ winresource = { workspace = true }
+ 
+ [package.metadata.winresource]
+-FileDescription = "ServoShell"
++FileDescription = "Rust Browser"
+ LegalCopyright = "© The Servo Project Developers"
+ OriginalFilename = "servoshell.exe"
+-ProductName = "ServoShell"
++ProductName = "Rust Browser"
+ 
+ [features]
+ # Don't add new features to `default` directly. Add to `default_base` instead.
+diff --git a/ports/servoshell/desktop/app.rs b/ports/servoshell/desktop/app.rs
+index 3c15aa8..dd12f69 100644
+--- a/ports/servoshell/desktop/app.rs
++++ b/ports/servoshell/desktop/app.rs
+@@ -20,6 +20,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy};
+ use winit::window::WindowId;
+ 
+ use super::event_loop::AppEvent;
++use crate::desktop::browser_profile::BrowserProfile;
+ use crate::desktop::event_loop::ServoShellEventLoop;
+ use crate::desktop::headed_window::HeadedWindow;
+ use crate::desktop::headless_window::HeadlessWindow;
+@@ -92,6 +93,23 @@ impl App {
+             protocols::resource::ResourceProtocolHandler::default(),
+         );
+ 
++        let profile = (!self.servoshell_preferences.headless
++            && self.servoshell_preferences.webdriver_port.get().is_none()
++            && self.servoshell_preferences.output_image_path.is_none()
++            && !self.servoshell_preferences.exit_after_stable_image)
++            .then_some(self.opts.config_dir.as_deref())
++            .flatten()
++            .map(BrowserProfile::open);
++        if let Some(profile) = &profile {
++            let (disk_bytes, memory_kib) = profile.mode.cache_limits();
++            self.preferences.network_http_disk_cache_size = disk_bytes;
++            self.preferences.network_http_cache_size = memory_kib;
++            self.servoshell_preferences.searchpage = profile.search.template().into();
++        }
++        if self.opts.temporary_storage {
++            self.preferences.network_http_disk_cache.clear();
++        }
++
+         let servo_builder = ServoBuilder::default()
+             .opts(self.opts.clone())
+             .preferences(self.preferences.clone())
+@@ -135,6 +153,7 @@ impl App {
+                 .map(ServoshellGamepadDelegate::new)
+                 .map(Rc::new),
+         ));
++        running_state.browser_profile.replace(profile);
+         let initial_url = self.initial_url.as_url().clone();
+         running_state.open_window(
+             platform_window,
+@@ -207,8 +226,8 @@ impl ApplicationHandler<AppEvent> for App {
+             return;
+         };
+ 
+-        if let Some(window) = state.window(ServoShellWindowId::from(u64::from(window_id))) &&
+-            let Some(headed_window) = window.platform_window().as_headed_window()
++        if let Some(window) = state.window(ServoShellWindowId::from(u64::from(window_id)))
++            && let Some(headed_window) = window.platform_window().as_headed_window()
+         {
+             headed_window.handle_winit_window_event(state.clone(), window, window_event);
+         }
+@@ -229,8 +248,8 @@ impl ApplicationHandler<AppEvent> for App {
+             AppEvent::Waker => (),
+             AppEvent::Accessibility(ref event) => {
+                 if let Some(window) =
+-                    state.window(ServoShellWindowId::from(u64::from(event.window_id))) &&
+-                    let Some(headed_window) = window.platform_window().as_headed_window()
++                    state.window(ServoShellWindowId::from(u64::from(event.window_id)))
++                    && let Some(headed_window) = window.platform_window().as_headed_window()
+                 {
+                     headed_window.handle_winit_app_event(state.clone(), app_event);
+                 }
+diff --git a/ports/servoshell/desktop/gui.rs b/ports/servoshell/desktop/gui.rs
+index 84f78c9..5d3657a 100644
+--- a/ports/servoshell/desktop/gui.rs
++++ b/ports/servoshell/desktop/gui.rs
+@@ -45,7 +45,6 @@ use euclid::{Length, Point2D, Rect, Scale, Size2D};
+     target_os = "macos"
+ ))]
+ use log::info;
+-use log::warn;
+ use servo::{
+     DeviceIndependentPixel, DevicePixel, Image, LoadStatus, OffscreenRenderingContext, PixelFormat,
+     RenderingContext, WebView, WebViewId,
+@@ -55,6 +54,7 @@ use winit::event::WindowEvent;
+ use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
+ use winit::window::Window;
+ 
++use crate::desktop::browser_profile::{PerformanceMode, SearchEngine, persistable_url};
+ use crate::desktop::event_loop::AppEvent;
+ use crate::desktop::headed_window;
+ use crate::running_app_state::{RunningAppState, UserInterfaceCommand};
+@@ -74,6 +74,7 @@ pub struct Gui {
+ 
+     /// The [`LoadStatus`] of the active `WebView`.
+     load_status: LoadStatus,
++    active_tab: Option<WebViewId>,
+ 
+     /// The text to display in the status bar on the bottom of the window.
+     status_text: Option<String>,
+@@ -133,8 +134,8 @@ fn load_cjk_fonts(font_candidates: &[(&str, &str)]) -> FontDefinitions {
+         }
+     }
+ 
+-    if !loaded_font_names.is_empty() &&
+-        let Some(proportional) = fonts.families.get_mut(&FontFamily::Proportional)
++    if !loaded_font_names.is_empty()
++        && let Some(proportional) = fonts.families.get_mut(&FontFamily::Proportional)
+     {
+         proportional.append(&mut loaded_font_names);
+     }
+@@ -234,6 +235,13 @@ impl Gui {
+ 
+         let font_definitions = configure_fonts();
+         context.egui_ctx.set_fonts(font_definitions);
++        context.egui_ctx.all_styles_mut(|style| {
++            style.spacing.interact_size.y = 28.0;
++            style.spacing.item_spacing.x = 5.0;
++            style.visuals.widgets.inactive.corner_radius = 8.into();
++            style.visuals.widgets.hovered.corner_radius = 8.into();
++            style.visuals.widgets.active.corner_radius = 8.into();
++        });
+ 
+         context
+             .egui_winit
+@@ -257,6 +265,7 @@ impl Gui {
+             location: initial_url.to_string(),
+             location_dirty: false,
+             load_status: LoadStatus::Complete,
++            active_tab: None,
+             status_text: None,
+             can_go_back: false,
+             can_go_forward: false,
+@@ -328,7 +337,7 @@ impl Gui {
+         let active = window.active_webview().map(|webview| webview.id()) == Some(webview.id());
+ 
+         // Setup a tab frame that will contain the favicon, title and close button
+-        let mut tab_frame = egui::Frame::NONE.corner_radius(4).begin(ui);
++        let mut tab_frame = egui::Frame::NONE.corner_radius(8).begin(ui);
+         {
+             tab_frame.content_ui.add_space(5.0);
+ 
+@@ -366,9 +375,26 @@ impl Gui {
+                     ui.label(&label);
+                 });
+ 
++            tab.context_menu(|ui| {
++                let id = webview.id();
++                if ui
++                    .add_enabled(webview.url().is_some(), Button::new("Duplicate tab"))
++                    .clicked()
++                    && let Some(url) = webview.url()
++                {
++                    window.queue_user_interface_command(UserInterfaceCommand::OpenTab(url));
++                    ui.close();
++                }
++                for (label, offset) in [("Move left", -1), ("Move right", 1)] {
++                    if ui.button(label).clicked() {
++                        window.move_tab(id, offset);
++                        ui.close();
++                    }
++                }
++            });
+             let close_button = tab_frame
+                 .content_ui
+-                .add(egui::Button::new("X").fill(egui::Color32::TRANSPARENT));
++                .add(egui::Button::new("×").fill(egui::Color32::TRANSPARENT));
+             close_button.widget_info(|| {
+                 let mut info = WidgetInfo::new(WidgetType::Button);
+                 info.label = Some("Close".into());
+@@ -414,6 +440,7 @@ impl Gui {
+ 
+         let winit_window = headed_window.winit_window();
+         context.run(winit_window, |ctx| {
++            favicon_textures.retain(|id, _| window.webview_by_id(*id).is_some());
+             load_pending_favicons(ctx, window, favicon_textures);
+ 
+             // TODO: While in fullscreen add some way to mitigate the increased phishing risk
+@@ -422,7 +449,7 @@ impl Gui {
+             if !headed_window.is_fullscreen_from_document() {
+                 let frame = egui::Frame::default()
+                     .fill(ctx.style().visuals.window_fill)
+-                    .inner_margin(4.0);
++                    .inner_margin(6.0);
+                 Panel::top("toolbar").frame(frame).show_inside(ctx, |ui| {
+                     ui.allocate_ui_with_layout(
+                         ui.available_size(),
+@@ -452,32 +479,9 @@ impl Gui {
+                                 window.queue_user_interface_command(UserInterfaceCommand::Forward);
+                             }
+ 
+-                            match self.load_status {
+-                                LoadStatus::Started | LoadStatus::HeadParsed => {
+-                                    let stop_button = ui.add(Gui::toolbar_button("X"));
+-                                    stop_button.widget_info(|| {
+-                                        let mut info = WidgetInfo::new(WidgetType::Button);
+-                                        info.label = Some("Stop".into());
+-                                        info
+-                                    });
+-                                    if stop_button.clicked() {
+-                                        warn!("Do not support stop yet.");
+-                                    }
+-                                },
+-                                LoadStatus::Complete | LoadStatus::Stopped => {
+-                                    let reload_button = ui.add(Gui::toolbar_button("↻"));
+-                                    reload_button.widget_info(|| {
+-                                        let mut info = WidgetInfo::new(WidgetType::Button);
+-                                        info.label = Some("Reload".into());
+-                                        info
+-                                    });
+-                                    if reload_button.clicked() {
+-                                        *location_dirty = false;
+-                                        window.queue_user_interface_command(
+-                                            UserInterfaceCommand::Reload,
+-                                        );
+-                                    }
+-                                },
++                            if ui.add(Gui::toolbar_button("↻")).on_hover_text("Reload").clicked() {
++                                *location_dirty = false;
++                                window.queue_user_interface_command(UserInterfaceCommand::Reload);
+                             }
+                             ui.add_space(2.0);
+ 
+@@ -485,27 +489,19 @@ impl Gui {
+                                 ui.available_size(),
+                                 egui::Layout::right_to_left(egui::Align::Center),
+                                 |ui| {
+-                                    let mut experimental_preferences_enabled =
+-                                        state.experimental_preferences_enabled();
+-                                    let prefs_toggle = ui
+-                                        .toggle_value(&mut experimental_preferences_enabled, "☢")
+-                                        .on_hover_text("Enable experimental prefs");
+-                                    prefs_toggle.widget_info(|| {
+-                                        let mut info = WidgetInfo::new(WidgetType::Button);
+-                                        info.label = Some("Enable experimental preferences".into());
+-                                        info.selected = Some(experimental_preferences_enabled);
+-                                        info
+-                                    });
+-                                    if prefs_toggle.clicked() {
+-                                        state.set_experimental_preferences_enabled(
+-                                            experimental_preferences_enabled,
+-                                        );
+-                                        *location_dirty = false;
+-                                        window.queue_user_interface_command(
+-                                            UserInterfaceCommand::ReloadAll,
+-                                        );
+-                                    }
++                                    ui.menu_button("≡", |ui| {
++                                        browser_menu(ui, state, window, headed_window);
++                                    }).response.on_hover_text("Browser menu");
+ 
++                                    if state.is_private_browser() {
++                                        ui.label("Private").on_hover_text("Isolated browser session");
++                                    }
++                                    if let Some(url) = window.active_webview().and_then(|view| view.url()) &&
++                                        matches!(url.scheme(), "https" | "http")
++                                    {
++                                        let label = if url.scheme() == "https" { "HTTPS" } else { "HTTP" };
++                                        ui.label(label).on_hover_text("Address scheme");
++                                    }
+                                     let location_id = egui::Id::new("location_input");
+                                     let location_field = ui.add_sized(
+                                         ui.available_size(),
+@@ -537,7 +533,7 @@ impl Gui {
+                                         // Select the whole input.
+                                         state.cursor.set_char_range(Some(CCursorRange::two(
+                                             CCursor::new(0),
+-                                            CCursor::new(location.len()),
++                                            CCursor::new(location.chars().count()),
+                                         )));
+                                         state.store(ui.ctx(), location_id);
+                                     }
+@@ -707,6 +703,11 @@ impl Gui {
+     /// Updates the location field from the given [`RunningAppState`], unless the user has started
+     /// editing it without clicking Go, returning true iff it has changed (needing an egui update).
+     fn update_location_in_toolbar(&mut self, window: &ServoShellWindow) -> bool {
++        let active_tab = window.active_webview().map(|view| view.id());
++        if self.active_tab != active_tab {
++            self.active_tab = active_tab;
++            self.location_dirty = false;
++        }
+         // User edited without clicking Go?
+         if self.location_dirty {
+             return false;
+@@ -714,7 +715,14 @@ impl Gui {
+ 
+         let current_url_string = window
+             .active_webview()
+-            .and_then(|webview| Some(webview.url()?.to_string()));
++            .and_then(|webview| webview.url())
++            .map(|url| {
++                if url.as_str() == "servo:newtab" {
++                    String::new()
++                } else {
++                    url.to_string()
++                }
++            });
+         match current_url_string {
+             Some(location) if location != self.location => {
+                 self.location = location;
+@@ -766,10 +774,10 @@ impl Gui {
+         //       because logical OR would short-circuit if any of the functions return true.
+         //       We want to ensure that all functions are called. The "bitwise OR" operator
+         //       does not short-circuit.
+-        self.update_load_status(window) |
+-            self.update_location_in_toolbar(window) |
+-            self.update_status_text(window) |
+-            self.update_can_go_back_and_forward(window)
++        self.update_load_status(window)
++            | self.update_location_in_toolbar(window)
++            | self.update_status_text(window)
++            | self.update_can_go_back_and_forward(window)
+     }
+ 
+     /// Returns true if a redraw is required after handling the provided event.
+@@ -804,6 +812,169 @@ impl Gui {
+     }
+ }
+ 
++fn browser_menu(
++    ui: &mut egui::Ui,
++    state: &RunningAppState,
++    window: &ServoShellWindow,
++    headed_window: &headed_window::HeadedWindow,
++) {
++    if !state.is_private_browser() && ui.button("New private window").clicked() {
++        let result = std::env::current_exe().and_then(|executable| {
++            std::process::Command::new(executable)
++                .args(["--private", "--clean-shutdown"])
++                .spawn()
++        });
++        if let Err(error) = result {
++            log::error!("Could not start the private window: {error}");
++        }
++        ui.close();
++    }
++    if ui.button("Full screen").clicked() {
++        headed_window.toggle_browser_fullscreen();
++        ui.close();
++    }
++    ui.menu_button("Appearance", |ui| {
++        for (name, theme) in [
++            ("System", egui::ThemePreference::System),
++            ("Light", egui::ThemePreference::Light),
++            ("Dark", egui::ThemePreference::Dark),
++        ] {
++            if ui.button(name).clicked() {
++                ui.ctx().set_theme(theme);
++                ui.close();
++            }
++        }
++    });
++    if let Some(view) = window.active_webview() {
++        ui.horizontal(|ui| {
++            if ui.button("−").on_hover_text("Zoom out").clicked() {
++                view.set_page_zoom((view.page_zoom() / 1.1).max(0.5));
++            }
++            if ui
++                .button(format!("{:.0}%", view.page_zoom() * 100.0))
++                .on_hover_text("Reset zoom")
++                .clicked()
++            {
++                view.set_page_zoom(1.0);
++            }
++            if ui.button("+").on_hover_text("Zoom in").clicked() {
++                view.set_page_zoom((view.page_zoom() * 1.1).min(3.0));
++            }
++        });
++    }
++
++    if let Some(profile) = state.browser_profile.borrow_mut().as_mut() {
++        ui.separator();
++        if let Some(url) = window
++            .active_webview()
++            .and_then(|view| persistable_url(&view.url()?))
++        {
++            let label = if profile.bookmarks.contains(&url) {
++                "Remove bookmark"
++            } else {
++                "Bookmark current page"
++            };
++            if ui.button(label).clicked() {
++                profile.toggle_bookmark(url);
++                ui.close();
++            }
++        }
++        for (label, urls) in [
++            ("Bookmarks", &profile.bookmarks),
++            ("History", &profile.history),
++            ("Recently closed", &profile.recent),
++        ] {
++            ui.menu_button(label, |ui| {
++                if urls.is_empty() {
++                    ui.label("No pages");
++                }
++                egui::ScrollArea::vertical()
++                    .max_height(300.0)
++                    .show(ui, |ui| {
++                        for address in urls {
++                            if ui
++                                .button(truncate_with_ellipsis(address, 55))
++                                .on_hover_text(address)
++                                .clicked()
++                                && let Ok(url) = Url::parse(address)
++                            {
++                                window.queue_user_interface_command(UserInterfaceCommand::OpenTab(
++                                    url,
++                                ));
++                                ui.close();
++                            }
++                        }
++                    });
++            });
++        }
++        if ui
++            .add_enabled(
++                !profile.session.is_empty(),
++                Button::new("Restore saved tabs"),
++            )
++            .clicked()
++        {
++            for url in profile
++                .session
++                .iter()
++                .filter_map(|address| Url::parse(address).ok())
++            {
++                window.queue_user_interface_command(UserInterfaceCommand::OpenTab(url));
++            }
++            ui.close();
++        }
++        ui.menu_button("Settings", |ui| {
++            ui.label("Search engine");
++            let mut changed = false;
++            for engine in SearchEngine::ALL {
++                changed |= ui
++                    .radio_value(&mut profile.search, engine, engine.label())
++                    .changed();
++            }
++            ui.separator();
++            ui.label("Cache policy · restart required");
++            for mode in PerformanceMode::ALL {
++                changed |= ui
++                    .radio_value(&mut profile.mode, mode, mode.label())
++                    .changed();
++            }
++            if changed {
++                profile.save();
++            }
++            let mut blocking = !profile.blocking_disabled;
++            if ui
++                .checkbox(&mut blocking, "Block ads and trackers by domain")
++                .changed()
++            {
++                profile.blocking_disabled = !blocking;
++                profile.save();
++            }
++            ui.separator();
++            ui.menu_button("Clear history", |ui| {
++                if ui.button("Clear history and saved tabs").clicked() {
++                    profile.history.clear();
++                    profile.recent.clear();
++                    profile.session.clear();
++                    profile.save();
++                    ui.close();
++                }
++            });
++            if let Some(issue) = &profile.issue {
++                ui.label(issue);
++            }
++        });
++    }
++    ui.separator();
++    let mut experimental = state.experimental_preferences_enabled();
++    if ui
++        .checkbox(&mut experimental, "Experimental web features")
++        .changed()
++    {
++        state.set_experimental_preferences_enabled(experimental);
++        window.queue_user_interface_command(UserInterfaceCommand::ReloadAll);
++    }
++}
++
+ fn embedder_image_to_egui_image(image: &Image) -> egui::ColorImage {
+     let width = image.width as usize;
+     let height = image.height as usize;
+diff --git a/ports/servoshell/desktop/headed_window.rs b/ports/servoshell/desktop/headed_window.rs
+index 7572dfb..7960038 100644
+--- a/ports/servoshell/desktop/headed_window.rs
++++ b/ports/servoshell/desktop/headed_window.rs
+@@ -57,7 +57,7 @@ use crate::window::{
+     ServoShellWindowId, TopLevelWebViewCreationRequest,
+ };
+ 
+-pub(crate) const INITIAL_WINDOW_TITLE: &str = "Servo";
++pub(crate) const INITIAL_WINDOW_TITLE: &str = "Rust Browser";
+ 
+ pub struct HeadedWindow {
+     /// The [`EventLoopProxy`] for this [`HeadedWindow`].
+@@ -343,7 +343,9 @@ impl HeadedWindow {
+         let mut handled = true;
+         ShortcutMatcher::from_event(key_event.event.clone())
+             .shortcut(CMD_OR_CONTROL, 'W', || {
+-                window.close_webview(active_webview.id());
++                window.queue_user_interface_command(UserInterfaceCommand::CloseWebView(
++                    active_webview.id(),
++                ));
+             })
+             .shortcut(Modifiers::CONTROL, Key::Named(NamedKey::F9), || {
+                 active_webview.capture_webrender();
+@@ -420,11 +422,31 @@ impl HeadedWindow {
+                     TopLevelWebViewCreationRequest::WithUrl(url),
+                 );
+             })
++            .shortcut(CMD_OR_CONTROL, 'R', || active_webview.reload())
++            .shortcut(CMD_OR_CONTROL, '+', || {
++                active_webview.set_page_zoom((active_webview.page_zoom() * 1.1).min(3.0));
++            })
++            .shortcut(CMD_OR_CONTROL, '-', || {
++                active_webview.set_page_zoom((active_webview.page_zoom() / 1.1).max(0.5));
++            })
++            .shortcut(CMD_OR_CONTROL, '0', || active_webview.set_page_zoom(1.0))
++            .shortcut(Modifiers::empty(), Key::Named(NamedKey::F11), || {
++                if self.is_fullscreen_from_document() {
++                    active_webview.exit_fullscreen();
++                } else {
++                    self.toggle_browser_fullscreen();
++                }
++            })
+             .shortcut(CMD_OR_CONTROL, 'Q', || state.schedule_exit())
+             .otherwise(|| handled = false);
+         handled
+     }
+ 
++    pub(crate) fn toggle_browser_fullscreen(&self) {
++        self.set_fullscreen(!self.get_fullscreen());
++        self.fullscreen_from_document.set(false);
++    }
++
+     #[cfg_attr(not(target_os = "macos"), expect(unused_variables))]
+     fn force_srgb_color_space(window_handle: RawWindowHandle) {
+         #[cfg(target_os = "macos")]
+@@ -517,8 +539,8 @@ impl HeadedWindow {
+         // Handle resize events first, so that any subsequent redrawing draws onto a buffer of the
+         // correct size.
+         let mut resized = false;
+-        if let WindowEvent::Resized(new_inner_size) = event &&
+-            self.inner_size.get() != new_inner_size
++        if let WindowEvent::Resized(new_inner_size) = event
++            && self.inner_size.get() != new_inner_size
+         {
+             self.inner_size.set(new_inner_size);
+             self.window_rendering_context.resize(new_inner_size);
+@@ -620,8 +642,8 @@ impl HeadedWindow {
+                 // forwarded to Gui (above). This is because egui needs to know when
+                 // the mouse is moving in other parts of the view in order to properly
+                 // hide tooltips.
+-                if let WindowEvent::CursorMoved { .. } = event &&
+-                    !should_forward_mouse_event_to_egui()
++                if let WindowEvent::CursorMoved { .. } = event
++                    && !should_forward_mouse_event_to_egui()
+                 {
+                     consumed = false;
+                 } else {
+@@ -694,6 +716,7 @@ impl HeadedWindow {
+                     );
+                 },
+                 WindowEvent::CloseRequested => {
++                    state.save_browser_session();
+                     window.schedule_close();
+                 },
+                 WindowEvent::ThemeChanged(theme) => {
+@@ -844,7 +867,11 @@ impl PlatformWindow for HeadedWindow {
+                     .filter(|title| !title.is_empty())
+                     .or_else(|| webview.url().map(|url| url.to_string()))
+             })
+-            .unwrap_or_else(|| INITIAL_WINDOW_TITLE.to_string());
++            .filter(|title| title != INITIAL_WINDOW_TITLE)
++            .map_or_else(
++                || INITIAL_WINDOW_TITLE.into(),
++                |title| format!("{title} · {INITIAL_WINDOW_TITLE}"),
++            );
+         if title != *self.last_title.borrow() {
+             self.winit_window.set_title(&title);
+             *self.last_title.borrow_mut() = title;
+@@ -872,8 +899,8 @@ impl PlatformWindow for HeadedWindow {
+         let new_outer_size =
+             new_outer_size.clamp(MIN_WINDOW_INNER_SIZE + decoration_size, screen_size * 2);
+ 
+-        if outer_size.width == new_outer_size.width as u32 &&
+-            outer_size.height == new_outer_size.height as u32
++        if outer_size.width == new_outer_size.width as u32
++            && outer_size.height == new_outer_size.height as u32
+         {
+             return Some(new_outer_size);
+         }
+diff --git a/ports/servoshell/desktop/mod.rs b/ports/servoshell/desktop/mod.rs
+index 8ade383..5d93220 100644
+--- a/ports/servoshell/desktop/mod.rs
++++ b/ports/servoshell/desktop/mod.rs
+@@ -6,6 +6,7 @@
+ 
+ mod accelerated_gl_media;
+ pub(crate) mod app;
++pub(crate) mod browser_profile;
+ pub(crate) mod cli;
+ pub(crate) mod dialog;
+ pub(crate) mod event_loop;
+diff --git a/ports/servoshell/lib.rs b/ports/servoshell/lib.rs
+index 399e0c4..5a3ad1b 100644
+--- a/ports/servoshell/lib.rs
++++ b/ports/servoshell/lib.rs
+@@ -113,7 +113,7 @@ pub fn init_tracing(filter_directives: Option<&str>) {
+     }
+ }
+ 
+-pub const VERSION: &str = concat!("Servo ", env!("CARGO_PKG_VERSION"), "-", env!("GIT_SHA"));
++pub const VERSION: &str = "Rust Browser 0.1.0 Alpha (Servo 0.8.0, 4e136d8ef)";
+ 
+ /// Plumbs tracing spans into HiTrace, with the following caveats:
+ ///
+diff --git a/ports/servoshell/parser.rs b/ports/servoshell/parser.rs
+index d10930e..8dd4917 100644
+--- a/ports/servoshell/parser.rs
++++ b/ports/servoshell/parser.rs
+@@ -104,12 +104,13 @@ fn try_as_search_page(request: &str, searchpage: &str) -> Option<ServoUrl> {
+     if request.is_empty() {
+         return None;
+     }
+-    ServoUrl::parse(&searchpage.replace("%s", request)).ok()
++    let encoded: String = url::form_urlencoded::byte_serialize(request.as_bytes()).collect();
++    ServoUrl::parse(&searchpage.replace("%s", &encoded)).ok()
+ }
+ 
+ fn is_domain_like(s: &str) -> bool {
+-    !s.starts_with('/') && s.contains('/') ||
+-        (!s.contains(' ') && !s.starts_with('.') && s.split('.').count() > 1)
++    !s.starts_with('/') && s.contains('/')
++        || (!s.contains(' ') && !s.starts_with('.') && s.split('.').count() > 1)
+ }
+ 
+ fn is_localhost(s: &str) -> bool {
+diff --git a/ports/servoshell/prefs.rs b/ports/servoshell/prefs.rs
+index 236106c..f87e805 100644
+--- a/ports/servoshell/prefs.rs
++++ b/ports/servoshell/prefs.rs
+@@ -71,6 +71,7 @@ pub(crate) struct ServoShellPreferences {
+     /// Whether or not to run servoshell in headless mode. While running in headless
+     /// mode, image output is supported.
+     pub headless: bool,
++    pub private: bool,
+     /// Filter directives for our tracing implementation.
+     ///
+     /// Overrides directives specified via `SERVO_TRACING` if set.
+@@ -116,7 +117,8 @@ impl Default for ServoShellPreferences {
+             clean_shutdown: false,
+             device_pixel_ratio_override: None,
+             headless: false,
+-            homepage: "https://servo.org".into(),
++            private: false,
++            homepage: "servo:newtab".into(),
+             initial_window_size: Size2D::new(1024, 740),
+             no_native_titlebar: true,
+             screen_size_override: None,
+@@ -148,7 +150,7 @@ impl Default for ServoShellPreferences {
+ ))]
+ pub fn default_config_dir() -> Option<PathBuf> {
+     let mut config_dir = ::dirs::config_dir().unwrap();
+-    config_dir.push("servo");
++    config_dir.push("rust-browser");
+     config_dir.push("default");
+     Some(config_dir)
+ }
+@@ -173,7 +175,7 @@ pub fn default_config_dir() -> Option<PathBuf> {
+ #[cfg(target_os = "windows")]
+ pub fn default_config_dir() -> Option<PathBuf> {
+     let mut config_dir = ::dirs::config_dir().unwrap();
+-    config_dir.push("Servo");
++    config_dir.push("Rust Browser");
+     Some(config_dir)
+ }
+ 
+@@ -377,7 +379,7 @@ fn map_debug_options(arg: String) -> Vec<String> {
+ }
+ 
+ #[derive(Bpaf, Clone, Debug)]
+-#[bpaf(options, version(VERSION), usage("servoshell [OPTIONS] URL"))]
++#[bpaf(options, version(VERSION), usage("Rust Browser [OPTIONS] [URL]"))]
+ // Newlines in comments are intentional to have the right formatting for the help message.
+ struct CmdArgs {
+     /// Background Hang Monitor enabled.
+@@ -451,10 +453,6 @@ struct CmdArgs {
+     host_file: Option<PathBuf>,
+ 
+     ///
+-    ///  Whether or not to completely ignore certificate errors.
+-    #[bpaf(long)]
+-    ignore_certificate_errors: bool,
+-
+     /// Number of threads to use for layout.
+     #[bpaf(short('y'), long, argument("1"))]
+     layout_threads: Option<i64>,
+@@ -540,6 +538,10 @@ struct CmdArgs {
+     /// Use temporary storage (data on disk will not persist across restarts).
+     #[bpaf(long)]
+     temporary_storage: bool,
++
++    /// Start an isolated session without the regular browser profile.
++    #[bpaf(long)]
++    private: bool,
+     /// Define a custom filter for traces. Overrides `SERVO_TRACING` if set.
+     #[bpaf(long("tracing-filter"), argument("FILTER"))]
+     tracing_filter: Option<String>,
+@@ -678,16 +680,16 @@ fn parse_arguments_helper(args_without_binary: Args) -> ArgumentParsingResult {
+         return ArgumentParsingResult::ContentProcess(content_process);
+     }
+ 
++    let temporary_storage = cmd_args.temporary_storage || cmd_args.private;
+     let config_dir = cmd_args
+         .config_dir
+         .clone()
+         .or_else(default_config_dir)
+         .inspect(|config_dir| {
+-            if !config_dir.exists() {
++            if !temporary_storage && !config_dir.exists() {
+                 fs::create_dir_all(config_dir).expect("Could not create config_dir");
+             }
+         });
+-    let temporary_storage = cmd_args.temporary_storage;
+     if let Some(ref time_profiler_trace_path) = cmd_args.profiler_trace_path {
+         let mut path = PathBuf::from(time_profiler_trace_path);
+         path.pop();
+@@ -724,6 +726,7 @@ fn parse_arguments_helper(args_without_binary: Args) -> ArgumentParsingResult {
+         device_pixel_ratio_override: cmd_args.device_pixel_ratio,
+         clean_shutdown: cmd_args.clean_shutdown,
+         headless: cmd_args.headless,
++        private: cmd_args.private,
+         tracing_filter: cmd_args.tracing_filter,
+         initial_window_size: cmd_args.window_size.unwrap_or(default_window_size),
+         screen_size_override: cmd_args.screen_size_override,
+@@ -765,14 +768,14 @@ fn parse_arguments_helper(args_without_binary: Args) -> ArgumentParsingResult {
+         sandbox: cmd_args.sandbox,
+         random_pipeline_closure_probability: cmd_args.random_pipeline_closure_probability,
+         random_pipeline_closure_seed: cmd_args.random_pipeline_closure_seed,
+-        config_dir,
++        config_dir: if temporary_storage { None } else { config_dir },
+         temporary_storage,
+         shaders_path: cmd_args.shaders,
+         certificate_path: cmd_args
+             .certificate_path
+             .map(|p| p.to_string_lossy().into_owned()),
+         host_file: cmd_args.host_file,
+-        ignore_certificate_errors: cmd_args.ignore_certificate_errors,
++        ignore_certificate_errors: false,
+         unminify_js: cmd_args.unminify_js,
+         local_script_source: cmd_args
+             .local_script_source
+diff --git a/ports/servoshell/running_app_state.rs b/ports/servoshell/running_app_state.rs
+index 6ea85ea..0f67ff7 100644
+--- a/ports/servoshell/running_app_state.rs
++++ b/ports/servoshell/running_app_state.rs
+@@ -39,6 +39,8 @@ use servo::{
+ };
+ use url::Url;
+ 
++#[cfg(not(any(target_os = "android", target_env = "ohos")))]
++use crate::desktop::browser_profile::{BrowserProfile, blocks_host};
+ #[cfg(all(
+     feature = "gamepad",
+     not(any(target_os = "android", target_env = "ohos"))
+@@ -175,6 +177,7 @@ impl WebViewCollection {
+ #[cfg_attr(any(target_os = "android", target_env = "ohos"), expect(dead_code))]
+ pub(crate) enum UserInterfaceCommand {
+     Go(String),
++    OpenTab(Url),
+     Back,
+     Forward,
+     Reload,
+@@ -185,6 +188,9 @@ pub(crate) enum UserInterfaceCommand {
+ }
+ 
+ pub(crate) struct RunningAppState {
++    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++    pub(crate) browser_profile: RefCell<Option<BrowserProfile>>,
++
+     /// The gamepad provider, used for handling gamepad events and set on each WebView.
+     /// May be `None` if gamepad support is disabled or failed to initialize.
+     #[cfg(all(
+@@ -281,6 +287,8 @@ impl RunningAppState {
+         Self {
+             windows: Default::default(),
+             focused_window: Default::default(),
++            #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++            browser_profile: RefCell::default(),
+             #[cfg(all(
+                 feature = "gamepad",
+                 not(any(target_os = "android", target_env = "ohos"))
+@@ -330,9 +338,9 @@ impl RunningAppState {
+ 
+         // If another window had focus before and this new window is gaining it, then
+         // ensure that the old window is explicitly unfocused.
+-        if let Some(previously_focused_window) = &*focused_window &&
+-            !Rc::ptr_eq(previously_focused_window, &window) &&
+-            has_focus
++        if let Some(previously_focused_window) = &*focused_window
++            && !Rc::ptr_eq(previously_focused_window, &window)
++            && has_focus
+         {
+             previously_focused_window
+                 .webview_collection
+@@ -345,9 +353,9 @@ impl RunningAppState {
+             .borrow_mut()
+             .set_focused(has_focus);
+ 
+-        if let Some(previously_focused_window) = &*focused_window &&
+-            Rc::ptr_eq(previously_focused_window, &window) &&
+-            !has_focus
++        if let Some(previously_focused_window) = &*focused_window
++            && Rc::ptr_eq(previously_focused_window, &window)
++            && !has_focus
+         {
+             *focused_window = None;
+         } else if has_focus {
+@@ -386,7 +394,28 @@ impl RunningAppState {
+         self.gamepad_delegate.clone()
+     }
+ 
++    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++    pub(crate) fn is_private_browser(&self) -> bool {
++        self.servoshell_preferences.private
++    }
++
++    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++    pub(crate) fn save_browser_session(&self) {
++        let windows = self.windows();
++        if !windows.is_empty()
++            && let Some(profile) = self.browser_profile.borrow_mut().as_mut()
++        {
++            let urls = windows
++                .iter()
++                .flat_map(|window| window.webviews())
++                .filter_map(|(_, webview)| webview.url());
++            profile.save_session(urls);
++        }
++    }
++
+     pub(crate) fn schedule_exit(&self) {
++        #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++        self.save_browser_session();
+         // When explicitly required to shutdown, unset webdriver port
+         // which allows normal shutdown.
+         // Note that when not explicitly required to shutdown, we still keep Servo alive
+@@ -442,8 +471,8 @@ impl RunningAppState {
+                 return true;
+             }
+ 
+-            if let Some(focused_window) = self.focused_window() &&
+-                Rc::ptr_eq(window, &focused_window)
++            if let Some(focused_window) = self.focused_window()
++                && Rc::ptr_eq(window, &focused_window)
+             {
+                 *self.focused_window.borrow_mut() = None;
+                 move_focus = !focused_window.platform_window().platform_manages_focus();
+@@ -453,8 +482,8 @@ impl RunningAppState {
+ 
+         // If the platform doesn't manage focus, then focus the most recently opened
+         // window.
+-        if move_focus &&
+-            let Some(newly_focused_window) = self
++        if move_focus
++            && let Some(newly_focused_window) = self
+                 .windows()
+                 .iter()
+                 .rev()
+@@ -498,8 +527,8 @@ impl RunningAppState {
+ 
+         // When no more windows are open, exit the application. Do not do this when
+         // running WebDriver, which expects to keep running with no WebView open.
+-        if self.servoshell_preferences.webdriver_port.get().is_none() &&
+-            self.windows.borrow().is_empty()
++        if self.servoshell_preferences.webdriver_port.get().is_none()
++            && self.windows.borrow().is_empty()
+         {
+             self.schedule_exit()
+         }
+@@ -751,6 +780,23 @@ impl RunningAppState {
+ }
+ 
+ impl WebViewDelegate for RunningAppState {
++    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++    fn load_web_resource(&self, _webview: WebView, load: servo::WebResourceLoad) {
++        if self.servoshell_preferences.webdriver_port.get().is_some() {
++            return;
++        }
++        let request = load.request();
++        let url = request.url.as_url();
++        if !request.is_for_main_frame
++            && url
++                .host_str()
++                .is_some_and(|host| blocks_host(self.browser_profile.borrow().as_ref(), host))
++        {
++            let response = servo::WebResourceResponse::new(url.clone());
++            load.intercept(response).cancel();
++        }
++    }
++
+     fn screen_geometry(&self, webview: WebView) -> Option<servo::ScreenGeometry> {
+         Some(self.platform_window_for_webview(&webview).screen_geometry())
+     }
+@@ -846,6 +892,14 @@ impl WebViewDelegate for RunningAppState {
+     fn notify_load_status_changed(&self, webview: WebView, status: LoadStatus) {
+         self.window_for_webview(&webview).set_needs_update();
+ 
++        #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++        if status == LoadStatus::Complete
++            && let Some(url) = webview.url()
++            && let Some(profile) = self.browser_profile.borrow_mut().as_mut()
++        {
++            profile.record_visit(&url);
++        }
++
+         let webdriver_status = match status {
+             LoadStatus::Complete => WebDriverLoadStatus::Complete,
+             LoadStatus::Stopped => WebDriverLoadStatus::NavigationStop,
+diff --git a/ports/servoshell/window.rs b/ports/servoshell/window.rs
+index 21209ef..7666f8a 100644
+--- a/ports/servoshell/window.rs
++++ b/ports/servoshell/window.rs
+@@ -193,7 +193,21 @@ impl ServoShellWindow {
+         self.webview_collection.borrow().creation_order.clone()
+     }
+ 
+-    /// Returns all [`WebView`]s in creation order.
++    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++    pub(crate) fn move_tab(&self, id: WebViewId, offset: isize) {
++        let mut collection = self.webview_collection.borrow_mut();
++        let order = &mut collection.creation_order;
++        if let Some(index) = order.iter().position(|tab| *tab == id)
++            && let Some(target) = index
++                .checked_add_signed(offset)
++                .filter(|target| *target < order.len())
++        {
++            order.swap(index, target);
++            self.set_needs_repaint();
++        }
++    }
++
++    /// Returns all [`WebView`]s in tab strip order.
+     pub(crate) fn webviews(&self) -> Vec<(WebViewId, WebView)> {
+         self.webview_collection
+             .borrow()
+@@ -226,8 +240,9 @@ impl ServoShellWindow {
+     }
+ 
+     pub(crate) fn update_and_request_repaint_if_necessary(&self, state: &RunningAppState) {
+-        let updated_user_interface = self.needs_update.take() &&
+-            self.platform_window
++        let updated_user_interface = self.needs_update.take()
++            && self
++                .platform_window
+                 .update_user_interface_state(state, self);
+ 
+         // Delegate handlers may have asked us to present or update painted WebView contents.
+@@ -326,10 +341,14 @@ impl ServoShellWindow {
+             match event {
+                 UserInterfaceCommand::Go(location) => {
+                     self.set_needs_update();
+-                    let Some(url) = location_bar_input_to_url(
+-                        &location.clone(),
+-                        &state.servoshell_preferences.searchpage,
+-                    ) else {
++                    let searchpage = state.servoshell_preferences.searchpage.as_str();
++                    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++                    let searchpage = state
++                        .browser_profile
++                        .borrow()
++                        .as_ref()
++                        .map_or(searchpage, |profile| profile.search.template());
++                    let Some(url) = location_bar_input_to_url(&location, searchpage) else {
+                         warn!("failed to parse location");
+                         break;
+                     };
+@@ -337,6 +356,12 @@ impl ServoShellWindow {
+                         active_webview.load(url.into_url());
+                     }
+                 },
++                UserInterfaceCommand::OpenTab(url) => {
++                    self.create_and_activate_toplevel_webview(
++                        state.clone(),
++                        TopLevelWebViewCreationRequest::WithUrl(url),
++                    );
++                },
+                 UserInterfaceCommand::Back => {
+                     if let Some(active_webview) = self.active_webview() {
+                         active_webview.go_back(1);
+@@ -370,6 +395,12 @@ impl ServoShellWindow {
+                     );
+                 },
+                 UserInterfaceCommand::CloseWebView(id) => {
++                    #[cfg(not(any(target_os = "android", target_env = "ohos")))]
++                    if let Some(url) = self.webview_by_id(id).and_then(|webview| webview.url())
++                        && let Some(profile) = state.browser_profile.borrow_mut().as_mut()
++                    {
++                        profile.record_closed_tab(&url);
++                    }
+                     self.set_needs_update();
+                     self.close_webview(id);
+                 },
+diff --git a/resources/resource_protocol/newtab.css b/resources/resource_protocol/newtab.css
+index 4e47c59..fe04acc 100644
+--- a/resources/resource_protocol/newtab.css
++++ b/resources/resource_protocol/newtab.css
+@@ -2,124 +2,43 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+ 
+-html,
+-body {
+-  height: 100%;
+-  padding: 0;
+-  margin: 0;
++:root {
++  color-scheme: light dark;
++  font-family: system-ui, sans-serif;
++  color: #202537;
++  background: #f3f5f9;
+ }
+ 
+ body {
+-  font-family: sans-serif;
+-  font-weight: 400;
+-  line-height: 1.5;
+-  display: flex;
+-  flex-direction: column;
+-  align-items: center;
+-  justify-content: center;
+-}
+-
+-img {
+-  margin-bottom: 1em;
+-  width: 25vw;
+-}
+-
+-form {
+-  margin: 1em;
+-  display: flex;
+-  justify-items: center;
+-  gap: 1.0em;
+-}
+-
+-input {
+-  border-width: 0;
+-  border-radius: 5px;
+-  height: 2.5em;
+-  width: 50vw;
+-  text-indent: 3px;
+-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+-}
+-
+-/* This should not be needed but paper over missing default styles */
+-button {
+-  padding-inline: 8px;
+-  border-radius: 5px;
+-  border: none;
+-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+-  /* Servo has trouble with button styling */
+-  display: flex;
+-  justify-items: center;
+-  align-items: center;
+-  line-height: 1;
+-}
+-
+-button:hover {
+-  cursor: pointer;
+-}
+-
+-a {
+-  cursor: pointer;
+-  text-decoration: none;
+-}
+-
+-:root {
+-  --theme-color-primary: #1191e8;
+-  --theme-color-secondary: #42bf64;
++  margin: 0;
++  min-height: 100vh;
++  display: grid;
++  place-items: center;
+ }
+ 
+-/* These link colors work well for both light and dark mode */
+-a {
+-  color: var(--theme-color-primary);
++main {
++  text-align: center;
++  padding: 2rem;
+ }
+ 
+-a:hover {
+-  color: var(--theme-color-secondary);
++h1 {
++  margin: 0.35em 0;
++  font-size: clamp(2rem, 7vw, 4rem);
++  letter-spacing: -0.05em;
+ }
+ 
+-@media (prefers-color-scheme: light) {
+-  .dark {
+-    display: none;
+-  }
+-
+-  body {
+-    background: #f9f9f9;
+-  }
+-
+-  input {
+-    background-color: white;
+-  }
+-
+-  button {
+-    background-color: var(--theme-color-secondary);
+-    color: white;
+-  }
+-
+-  button:hover {
+-    background-color: #3baa59;
+-  }
++p {
++  color: #526079;
++  margin: 0;
+ }
+ 
+ @media (prefers-color-scheme: dark) {
+-  .light {
+-    display: none;
+-  }
+-
+-  body {
+-    background-color: #121619;
+-    color: hsl(0, 0%, 96%);
+-  }
+-
+-  input {
+-    background-color: #333;
+-    color: white;
+-  }
+-
+-  button {
+-    background-color: #333;
+-    color: var(--theme-color-secondary);
++  :root {
++    color: #e6ebfa;
++    background: #151923;
+   }
+ 
+-  button:hover {
+-    background-color: #292929;
++  p {
++    color: #a7b0c6;
+   }
+ }
+diff --git a/resources/resource_protocol/newtab.html b/resources/resource_protocol/newtab.html
+index 5304a0b..03fda1b 100644
+--- a/resources/resource_protocol/newtab.html
++++ b/resources/resource_protocol/newtab.html
+@@ -1,20 +1,15 @@
+-<!DOCTYPE html>
+-<html>
++<!doctype html>
++<html lang="en">
+   <head>
+-    <meta charset="UTF-8">
+-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+-    <title>Servo - New Tab</title>
+-    <link rel="stylesheet" href="resource:///newtab.css" />
++    <meta charset="utf-8">
++    <meta name="viewport" content="width=device-width, initial-scale=1">
++    <title>New Tab</title>
++    <link rel="stylesheet" href="resource:///newtab.css">
+   </head>
+   <body>
+-    <a href="https://servo.org">
+-      <img class="light" src="resource:///servo-color-positive-no-container.svg" draggable="false"/>
+-      <img class="dark" src="resource:///servo-color-negative-no-container.svg" draggable="false"/>
+-    </a>
+-    <form action="https://duckduckgo.com/html/">
+-      <input name="q" placeholder="Search the web…" autofocus />
+-      <button type="submit">Go!</button>
+-    </form>
+-    <a href="https://servo.org">Home</a>
++    <main>
++      <h1>Rust Browser</h1>
++      <p>Search or enter an address in the toolbar.</p>
++    </main>
+   </body>
+ </html>
