@@ -10,3 +10,7 @@
 
 - Pushed the desktop overlay and CI to [rust-browser-alpha](https://github.com/userpc5661-png/Browser/tree/rust-browser-alpha). The first CI run found a Windows patch preparation error, a format mismatch, and six RustSec findings in the upstream workspace lockfile. Cargo Deny accepted the workspace license policy. The release job remains gated on the audit.
 - Recorded three warm iterations and a first-profile launch for the official Linux upstream baseline. The headless run measured 107.54 MiB idle PSS, 134.14 MiB on the local fixture, 0.50% of one core idle, and 370.05 ms warm WebDriver startup. These measurements apply to upstream Servo, before the Rust Browser changes.
+
+- Linux `cargo check` completed successfully with Servo's `default_base` features before the dependency backports. It does not produce a linked executable.
+- Traced the repeated Windows source-preparation failure to patch line endings. The preparation script now feeds LF bytes to Git on all platforms, with an LF checkout attribute for the patch.
+- Resolved audited dependency updates in the lockfile. This removes WebDriver's unused cookie 0.16 dependency, upgrades the SQLite binder to use the patched SQLite release, and ports Servo's upstream RSA fix. These changes await the new CI scan and build verification.

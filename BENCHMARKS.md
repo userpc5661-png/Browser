@@ -19,3 +19,7 @@ The supplied drivers must match the installed browser versions. Headless runs re
 - CPU is percent of one logical core during the sample window. Churned processes can cause undercounting. Sampled peak memory can miss short spikes. GPU memory is outside the process-tree measure.
 - The script records browser-reported First Contentful Paint when available and samples frame intervals while scrolling the local fixture. Headless frame intervals do not validate physical display refresh. Public-site checks expose load latency, final URL, and title. Functional site compatibility requires a manual or site-specific test.
 - Native tab restore latency and true background-tab CPU for Servo require shell and compositor instrumentation. Those values remain unmeasured.
+
+## Recorded Linux upstream run
+
+[Local benchmark](benchmarks/servo-0.8.0-linux-headless.json), [compiled baseline smoke checks](benchmarks/servo-0.8.0-linux-smoke.json), and [public-site navigation samples](benchmarks/servo-0.8.0-linux-public-sites.json) were collected using the verified official Servo 0.8.0 binary. The public landing-page run reached Example, Wikipedia, Google, GitHub, Reddit, ChatGPT, and Instagram. YouTube returned a browser error page. This observation does not establish which network or engine behavior caused the failure.

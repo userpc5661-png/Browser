@@ -45,12 +45,22 @@ def prepare(source):
     if head.stdout.strip() != revision:
         raise ValueError(f"Expected Servo {revision} in {source}, got {head.stdout.strip()}.")
 
-    patch = ROOT / "patches" / "servo-shell.patch"
-    check = git(source, "apply", "--check", str(patch), check=False)
+    patch = (ROOT / "patches" / "servo-shell.patch").read_bytes().replace(b"\r\n", b"\n")
+
+    def apply(*options):
+        return subprocess.run(
+            ["git", "-C", str(source), "apply", *options, "-"],
+            input=patch, capture_output=True,
+        )
+
+    check = apply("--check")
     if check.returncode == 0:
-        git(source, "apply", str(patch))
-    elif git(source, "apply", "--reverse", "--check", str(patch), check=False).returncode != 0:
-        raise ValueError(f"The Servo tree has conflicting changes. Prepare a clean directory.\n{check.stderr}")
+        apply().check_returncode()
+    elif apply("--reverse", "--check").returncode != 0:
+        raise ValueError(
+            "The Servo tree has conflicting changes. Prepare a clean directory.\n"
+            + check.stderr.decode(errors="replace")
+        )
 
     overlay = ROOT / "overlay"
     for item in sorted(overlay.rglob("*")):

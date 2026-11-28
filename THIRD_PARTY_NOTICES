@@ -14,3 +14,12 @@ SpiderMonkey, WebRender, egui, winit, and GStreamer retain their own
 licenses. Consult the dependency license files and platform package
 distributions for complete attribution terms. A full binary distribution
 license inventory still needs to be reviewed before general distribution.
+
+Security backports include Servo's RSA update by Kingsley Yung
+(https://github.com/servo/servo/commit/b18b9432ecc9128c8390c5f31e0d6fdfe495835c).
+The patched WebDriver 0.54.0 source originates in Mozilla's Gecko project
+under MPL-2.0. Its unused cookie 0.16 dependency was removed.
+The patched sea-query-rusqlite 0.8.0 source comes from SeaQL SeaQuery
+(f4f75ea470ce25572f3d3c856d6ebf1b10d6f62f) under MIT OR Apache-2.0.
+Its Rusqlite constraint was updated to use the fixed SQLite build.
+License texts for these sources are included with the overlay.

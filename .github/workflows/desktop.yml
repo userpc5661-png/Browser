@@ -103,7 +103,7 @@ jobs:
         run: |
           echo "LIBCLANG_PATH=$LLVM_PATH/lib" >> "$GITHUB_ENV"
           sudo apt-get update
-          sudo apt-get install -y libfontconfig-dev xvfb xauth
+          sudo apt-get install -y libfontconfig-dev xvfb xauth xdotool
           ./mach bootstrap --yes --skip-lints --skip-nextest
       - name: Bootstrap Windows dependencies
         if: runner.os == 'Windows'
@@ -130,6 +130,9 @@ jobs:
       - name: Test compiled Linux binary
         if: runner.os == 'Linux'
         run: xvfb-run -a python tests/smoke.py "${{ matrix.executable }}"
+      - name: Test Linux native tab shortcuts and saved profile
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/native_linux.py "${{ matrix.executable }}"
       - name: Test compiled Windows binary
         if: runner.os == 'Windows'
         run: python tests/smoke.py "${{ matrix.executable }}"

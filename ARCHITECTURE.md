@@ -1,6 +1,6 @@
 # Architecture
 
-The build fetches one full Servo commit and applies a checked patch plus an additive Rust module. Servo's workspace manifests, engine dependency lock, event loop, WebRender compositor, SpiderMonkey integration, and platform code remain upstream. The overlay changes the shell's controls, profile, URL search encoding, branded new-tab resource, and handling of temporary HTTP cache storage.
+The build fetches one full Servo commit and applies a checked patch plus an additive Rust module. Servo's workspace manifests, event loop, WebRender compositor, SpiderMonkey integration, and platform code remain upstream. The dependency lock carries targeted security backports. The overlay changes the shell's controls, profile, URL search encoding, branded new-tab resource, and handling of temporary HTTP cache storage.
 
 ## Desktop shell and embedding
 
