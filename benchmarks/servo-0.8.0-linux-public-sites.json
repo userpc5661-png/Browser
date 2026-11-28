@@ -1,0 +1,55 @@
+{
+  "build": "Official Servo 0.8.0 release, unmodified",
+  "mode": "Linux headless WebDriver",
+  "coverage": "One public landing-page navigation per fresh process. No interactive site or authenticated workflows.",
+  "sites": {
+    "Example": {
+      "time_ms": 421.29946800014295,
+      "url": "https://example.com/",
+      "title": "Example Domain",
+      "browser_error": false
+    },
+    "Wikipedia": {
+      "time_ms": 2572.9527649998545,
+      "url": "https://en.wikipedia.org/wiki/Main_Page",
+      "title": "Wikipedia, the free encyclopedia",
+      "browser_error": false
+    },
+    "Google": {
+      "time_ms": 1839.166148000004,
+      "url": "https://www.google.com/",
+      "title": "Google",
+      "browser_error": false
+    },
+    "GitHub": {
+      "time_ms": 6645.371180999973,
+      "url": "https://github.com/",
+      "title": "GitHub \u00b7 Change is constant. GitHub keeps you ahead. \u00b7 GitHub \u00b7 GitHub",
+      "browser_error": false
+    },
+    "Reddit": {
+      "time_ms": 387.1271489999799,
+      "url": "https://www.reddit.com/",
+      "title": "Reddit",
+      "browser_error": false
+    },
+    "YouTube": {
+      "time_ms": 33.35376800009726,
+      "url": "https://www.youtube.com/",
+      "title": "Error loading page",
+      "browser_error": true
+    },
+    "ChatGPT": {
+      "time_ms": 552.4015670000608,
+      "url": "https://chatgpt.com/",
+      "title": "ChatGPT: Chat, Work, Create & Code with AI",
+      "browser_error": false
+    },
+    "Instagram": {
+      "time_ms": 4397.036822000018,
+      "url": "https://www.instagram.com/",
+      "title": "Instagram",
+      "browser_error": false
+    }
+  }
+}

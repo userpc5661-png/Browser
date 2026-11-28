@@ -1,0 +1,2 @@
+*.patch text eol=lf
+overlay/**/*.rs text eol=lf

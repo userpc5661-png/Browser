@@ -1,0 +1,227 @@
+{
+  "revision": "01242e062f31f3d28c03925b94eea64cb69f9263",
+  "display": "Debian 13 Xvfb, Mesa software rendering",
+  "native_tabs": {
+    "stock": {
+      "environment": {},
+      "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+      "scope": "Local fixture in one native X11 window, without WebDriver",
+      "mode": "Ultra Lite",
+      "samples_mib_pss": [
+        {
+          "new_tab": 228.2822265625,
+          "1": 241.0009765625,
+          "5": 275.6533203125,
+          "10": 314.5498046875,
+          "after_closing_nine": 306.0888671875
+        },
+        {
+          "new_tab": 229.2763671875,
+          "1": 241.8623046875,
+          "5": 286.2255859375,
+          "10": 315.0615234375,
+          "after_closing_nine": 303.4091796875
+        },
+        {
+          "new_tab": 227.5517578125,
+          "1": 239.1298828125,
+          "5": 277.5087890625,
+          "10": 314.4970703125,
+          "after_closing_nine": 306.4501953125
+        }
+      ],
+      "median_mib_pss": {
+        "new_tab": 228.2822265625,
+        "1": 241.0009765625,
+        "5": 277.5087890625,
+        "10": 314.5498046875,
+        "after_closing_nine": 306.0888671875
+      }
+    },
+    "glibc-arena-limit": {
+      "environment": {
+        "MALLOC_ARENA_MAX": "2"
+      },
+      "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+      "scope": "Local fixture in one native X11 window, without WebDriver",
+      "mode": "Ultra Lite",
+      "samples_mib_pss": [
+        {
+          "new_tab": 227.9521484375,
+          "1": 240.369140625,
+          "5": 269.298828125,
+          "10": 308.185546875,
+          "after_closing_nine": 298.322265625
+        },
+        {
+          "new_tab": 227.390625,
+          "1": 240.0234375,
+          "5": 277.96875,
+          "10": 309.6328125,
+          "after_closing_nine": 299.58984375
+        },
+        {
+          "new_tab": 227.021484375,
+          "1": 239.634765625,
+          "5": 283.423828125,
+          "10": 313.115234375,
+          "after_closing_nine": 303.181640625
+        }
+      ],
+      "median_mib_pss": {
+        "new_tab": 227.390625,
+        "1": 240.0234375,
+        "5": 277.96875,
+        "10": 309.6328125,
+        "after_closing_nine": 299.58984375
+      }
+    },
+    "glibc-trim": {
+      "environment": {
+        "MALLOC_TRIM_THRESHOLD_": "65536"
+      },
+      "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+      "scope": "Local fixture in one native X11 window, without WebDriver",
+      "mode": "Ultra Lite",
+      "samples_mib_pss": [
+        {
+          "new_tab": 225.9970703125,
+          "1": 236.4775390625,
+          "5": 265.7822265625,
+          "10": 300.9541015625,
+          "after_closing_nine": 274.9560546875
+        },
+        {
+          "new_tab": 228.3564453125,
+          "1": 238.8720703125,
+          "5": 267.3447265625,
+          "10": 302.1845703125,
+          "after_closing_nine": 274.4130859375
+        },
+        {
+          "new_tab": 226.4619140625,
+          "1": 239.2666015625,
+          "5": 267.4111328125,
+          "10": 302.5830078125,
+          "after_closing_nine": 272.9951171875
+        }
+      ],
+      "median_mib_pss": {
+        "new_tab": 226.4619140625,
+        "1": 238.8720703125,
+        "5": 267.3447265625,
+        "10": 302.1845703125,
+        "after_closing_nine": 274.4130859375
+      }
+    },
+    "glibc-combined": {
+      "environment": {
+        "MALLOC_ARENA_MAX": "2",
+        "MALLOC_TRIM_THRESHOLD_": "65536"
+      },
+      "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+      "scope": "Local fixture in one native X11 window, without WebDriver",
+      "mode": "Ultra Lite",
+      "samples_mib_pss": [
+        {
+          "new_tab": 226.9072265625,
+          "1": 237.4033203125,
+          "5": 267.0986328125,
+          "10": 302.3291015625,
+          "after_closing_nine": 277.4931640625
+        },
+        {
+          "new_tab": 226.7509765625,
+          "1": 239.5322265625,
+          "5": 267.3759765625,
+          "10": 302.8486328125,
+          "after_closing_nine": 276.0009765625
+        },
+        {
+          "new_tab": 226.0400390625,
+          "1": 237.4150390625,
+          "5": 266.0634765625,
+          "10": 300.8798828125,
+          "after_closing_nine": 274.6142578125
+        }
+      ],
+      "median_mib_pss": {
+        "new_tab": 226.7509765625,
+        "1": 237.4150390625,
+        "5": 267.0986328125,
+        "10": 302.3291015625,
+        "after_closing_nine": 276.0009765625
+      }
+    },
+    "jemalloc": {
+      "environment": {
+        "_RJEM_MALLOC_CONF": "background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0"
+      },
+      "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+      "scope": "Local fixture in one native X11 window, without WebDriver",
+      "mode": "Ultra Lite",
+      "samples_mib_pss": [
+        {
+          "new_tab": 226.6865234375,
+          "1": 239.408203125,
+          "5": 279.794921875,
+          "10": 310.701171875,
+          "after_closing_nine": 297.826171875
+        },
+        {
+          "new_tab": 226.662109375,
+          "1": 241.130859375,
+          "5": 281.685546875,
+          "10": 314.673828125,
+          "after_closing_nine": 305.701171875
+        },
+        {
+          "new_tab": 226.916015625,
+          "1": 241.298828125,
+          "5": 277.701171875,
+          "10": 312.740234375,
+          "after_closing_nine": 299.623046875
+        }
+      ],
+      "median_mib_pss": {
+        "new_tab": 226.6865234375,
+        "1": 241.130859375,
+        "5": 279.794921875,
+        "10": 312.740234375,
+        "after_closing_nine": 299.623046875
+      }
+    }
+  },
+  "webdriver": {
+    "stock": {
+      "warm_medians": {
+        "automation_startup_ms": 408.7374919981812,
+        "idle_mib": 316.0283203125,
+        "idle_processes": 1,
+        "idle_cpu_percent_of_one_core": 0.0,
+        "local_navigation_ms": 44.4738869991852,
+        "local_fcp_ms": 99.65,
+        "one_context_mib": 358.705078125,
+        "5_contexts_mib": 392.072265625,
+        "10_contexts_mib": 429.326171875,
+        "sampled_peak_mib": 429.330078125
+      },
+      "scroll_frame_interval_p95_ms": 20.134499999999992
+    },
+    "glibc-combined": {
+      "warm_medians": {
+        "automation_startup_ms": 444.74052700024913,
+        "idle_mib": 314.5556640625,
+        "idle_processes": 1,
+        "idle_cpu_percent_of_one_core": 0.0,
+        "local_navigation_ms": 58.185300997138256,
+        "local_fcp_ms": 107.92,
+        "one_context_mib": 355.666015625,
+        "5_contexts_mib": 384.033203125,
+        "10_contexts_mib": 418.494140625,
+        "sampled_peak_mib": 418.505859375
+      },
+      "scroll_frame_interval_p95_ms": 21.15499999999999
+    }
+  }
+}

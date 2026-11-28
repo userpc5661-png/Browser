@@ -1,0 +1,10 @@
+{
+  "passed": [
+    "local navigation",
+    "CSS style",
+    "JavaScript",
+    "rendered pixel",
+    "cookies",
+    "new and closed WebDriver context"
+  ]
+}

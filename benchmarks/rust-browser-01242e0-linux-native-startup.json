@@ -1,0 +1,26 @@
+{
+  "samples_ms": {
+    "baseline-balanced": [
+      768.1416960003844,
+      235.80033000325784,
+      332.9700819995196,
+      560.3475440002512,
+      322.90862599984393,
+      334.8838870006148
+    ],
+    "candidate-ultra-lite": [
+      330.95590000084485,
+      219.10752499752562,
+      327.57016899995506,
+      643.3673289975559,
+      330.9561720016063,
+      328.4981360011443
+    ]
+  },
+  "warm_median_ms": {
+    "baseline-balanced": 332.9700819995196,
+    "candidate-ultra-lite": 328.4981360011443
+  },
+  "display": "Debian 13 Xvfb, Mesa software rendering",
+  "endpoint": "First visible X11 window with the New Tab title. Window lookup polls every 100 ms."
+}

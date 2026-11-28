@@ -1,0 +1,8 @@
+{
+  "passed": [
+    "verified control connection",
+    "blocked untrusted TLS",
+    "no override control"
+  ],
+  "source_commit": "aab36366db3ac702af67816b4c9b0d9590f0343e"
+}

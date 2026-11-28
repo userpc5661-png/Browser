@@ -1,0 +1,129 @@
+{
+  "host": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "scope": "Single headed window in a fresh profile, without WebDriver",
+  "memory_metric": "PSS",
+  "samples": {
+    "baseline-balanced": {
+      "idle": [
+        {
+          "memory_mib": 249.4208984375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 249.0888671875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 249.32421875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.49943526207910394
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 290.20703125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 288.1064453125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 288.4677734375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    },
+    "candidate-balanced": {
+      "idle": [
+        {
+          "memory_mib": 240.802734375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.4994346591940021
+        },
+        {
+          "memory_mib": 239.9072265625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 240.5625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 277.646484375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 276.333984375,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 277.10546875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    },
+    "candidate-ultra-lite": {
+      "idle": [
+        {
+          "memory_mib": 229.2275390625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 228.962890625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 229.0078125,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ],
+      "one_page": [
+        {
+          "memory_mib": 254.0185546875,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 253.515625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        },
+        {
+          "memory_mib": 250.640625,
+          "processes": 1,
+          "cpu_percent_of_one_core": 0.0
+        }
+      ]
+    }
+  },
+  "median_mib": {
+    "baseline-balanced": {
+      "idle": 249.32421875,
+      "one_page": 288.4677734375
+    },
+    "candidate-balanced": {
+      "idle": 240.5625,
+      "one_page": 277.10546875
+    },
+    "candidate-ultra-lite": {
+      "idle": 229.0078125,
+      "one_page": 253.515625
+    }
+  }
+}

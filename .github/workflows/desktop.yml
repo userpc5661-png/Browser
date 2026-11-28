@@ -1,0 +1,222 @@
+name: Desktop
+
+on:
+  push:
+    branches: [main, rust-browser-alpha]
+    tags: ['v0.1.0-alpha*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Rust
+        run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
+      - name: Check Python and Rust formatting
+        run: |
+          python -m compileall -q scripts tests benchmarks
+          rustfmt +1.99.1 --edition 2024 --check overlay/ports/servoshell/desktop/browser_profile.rs
+      - name: Test and lint the browser profile
+        run: |
+          cargo +1.99.1 test --locked --manifest-path tests/profile/Cargo.toml
+          cargo +1.99.1 clippy --locked --manifest-path tests/profile/Cargo.toml --all-targets -- -D warnings
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare sources
+        run: python scripts/prepare.py
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
+      - name: Audit locked Rust dependencies
+        working-directory: .build/servo
+        run: cargo audit --file Cargo.lock
+      - name: Check dependency licenses against Servo policy
+        if: always()
+        working-directory: .build/servo
+        run: cargo deny --locked check licenses
+
+  build:
+    name: Build and test on ${{ matrix.platform }} x86_64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+            executable: .build/servo/target/release/servoshell
+          - os: windows-2022
+            platform: windows
+            executable: .build/servo/target/release/servoshell.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 110
+    env:
+      CARGO_TERM_COLOR: never
+      PYTHONUTF8: '1'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v8.1.0
+        with:
+          version: '0.11.16'
+      - name: Prepare pinned Servo sources
+        run: python scripts/prepare.py
+      - uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: '20.1'
+          directory: ${{ runner.temp }}/llvm
+      - name: Cache locked Cargo inputs
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-${{ runner.os }}-${{ hashFiles('.build/servo/Cargo.lock') }}
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - name: Bootstrap Linux dependencies
+        if: runner.os == 'Linux'
+        working-directory: .build/servo
+        run: |
+          echo "LIBCLANG_PATH=$LLVM_PATH/lib" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig-dev xvfb xauth xdotool
+          ./mach bootstrap --yes --skip-lints --skip-nextest
+      - name: Bootstrap Windows dependencies
+        if: runner.os == 'Windows'
+        working-directory: .build/servo
+        shell: powershell
+        run: |
+          "LIBCLANG_PATH=$(Join-Path $env:LLVM_PATH 'bin')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          .\mach fetch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\mach bootstrap-gstreamer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Install-Module -Name Microsoft.WinGet.Client -Repository PSGallery -Force
+          Repair-WinGetPackageManager -Latest -Force -AllUsers
+          winget install --silent --exact WiXToolset.WiXCLI --version 7.0.0.0 --accept-source-agreements --accept-package-agreements
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [System.Environment]::GetEnvironmentVariable("WIX7", "Machine") | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build release
+        env:
+          SCCACHE_GHA_ENABLED: 'true'
+          RUSTC_WRAPPER: sccache
+        run: python scripts/build.py
+      - name: Install smoke-test image decoder
+        run: python -m pip install pillow==12.2.0
+      - name: Test compiled Linux binary
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/smoke.py "${{ matrix.executable }}"
+      - name: Verify Linux certificate rejection
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/tls_linux.py "${{ matrix.executable }}"
+      - name: Verify Linux memory report units
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/memory_linux.py "${{ matrix.executable }}"
+      - name: Test Linux native tab shortcuts and saved profile
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/native_linux.py "${{ matrix.executable }}"
+      - name: Check Linux navigation and responsiveness against a stalled server
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/native_navigation_linux.py "${{ matrix.executable }}"
+      - name: Test compiled Windows binary
+        if: runner.os == 'Windows'
+        run: python tests/smoke.py "${{ matrix.executable }}"
+      - name: Verify small texture atlases on Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/smoke.py "${{ matrix.executable }}" --small-texture-atlases --report dist/compact/smoke.json
+      - name: Verify small texture atlases on Windows
+        if: runner.os == 'Windows'
+        run: python tests/smoke.py "${{ matrix.executable }}" --small-texture-atlases --report dist/compact/smoke.json
+      - name: Package the tested binary
+        run: python scripts/package.py
+      - name: Upload portable package and checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: rust-browser-${{ matrix.platform }}-x86_64
+          path: dist/rust-browser-*
+          compression-level: 0
+          if-no-files-found: error
+      - name: Install benchmark sampler
+        run: python -m pip install psutil==7.2.2
+      - name: Measure Linux startup and process resources
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python benchmarks/benchmark.py "${{ matrix.executable }}" --output dist/benchmark.json
+      - name: Measure Windows startup and process resources
+        if: runner.os == 'Windows'
+        run: python benchmarks/benchmark.py "${{ matrix.executable }}" --output dist/benchmark.json
+      - name: Download published RAM baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ matrix.platform }}
+        shell: bash
+        run: |
+          suffix=tar.gz
+          if [[ "$PLATFORM" == windows ]]; then suffix=zip; fi
+          archive="rust-browser-0.1.0-alpha-$PLATFORM-x86_64.$suffix"
+          gh release download v0.1.0-alpha --repo userpc5661-png/Browser --pattern "$archive" --pattern "$archive.sha256" --dir baseline
+          python scripts/verify_sha256.py "baseline/$archive"
+          python -c 'import shutil,sys; shutil.unpack_archive(sys.argv[1], "baseline")' "baseline/$archive"
+      - name: Compare single-window memory on Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python benchmarks/native_memory.py "${{ matrix.executable }}" --baseline baseline/rust-browser/rust-browser
+      - name: Compare single-window memory on Windows
+        if: runner.os == 'Windows'
+        run: python benchmarks/native_memory.py "${{ matrix.executable }}" --baseline baseline/rust-browser/rust-browser.exe
+      - name: Upload build logs and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rust-browser-reports-${{ matrix.platform }}
+          path: |
+            dist/*.log
+            dist/*.json
+            dist/compact/
+            .build/servo/target/cargo-timings/*.html
+          if-no-files-found: warn
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v0.1.0-alpha')
+    needs: [quality, dependencies, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rust-browser-*-x86_64
+          path: dist
+          merge-multiple: true
+      - name: Verify hashes and publish prerelease
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          sha256sum -c ./*.sha256
+          gh release create "$TAG" ./* --repo "$REPOSITORY" --verify-tag --prerelease --generate-notes

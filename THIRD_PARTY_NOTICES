@@ -1,0 +1,25 @@
+Rust Browser includes source and resources from Servo 0.8.0
+(4e136d8ef31b7c4748fbfac606ca463f3efd7537).
+Copyright The Servo Project Developers and individual contributors.
+
+The browser's MPL-covered source is available from
+https://github.com/userpc5661-png/Browser and
+https://github.com/servo/servo/tree/4e136d8ef31b7c4748fbfac606ca463f3efd7537 .
+The repository's patch and overlay show the product modifications.
+
+Servo's upstream LICENSE and file-specific license headers apply.
+Its Rust dependency versions and source locations are in upstream Cargo.lock.
+The upstream deny.toml records the workspace license policy.
+SpiderMonkey, WebRender, egui, winit, and GStreamer retain their own
+licenses. Consult the dependency license files and platform package
+distributions for complete attribution terms. A full binary distribution
+license inventory still needs to be reviewed before general distribution.
+
+Security backports include Servo's RSA update by Kingsley Yung
+(https://github.com/servo/servo/commit/b18b9432ecc9128c8390c5f31e0d6fdfe495835c).
+The patched WebDriver 0.54.0 source originates in Mozilla's Gecko project
+under MPL-2.0. Its unused cookie 0.16 dependency was removed.
+The patched sea-query-rusqlite 0.8.0 source comes from SeaQL SeaQuery
+(f4f75ea470ce25572f3d3c856d6ebf1b10d6f62f) under MIT OR Apache-2.0.
+Its Rusqlite constraint was updated to use the fixed SQLite build.
+License texts for these sources are included with the overlay.
