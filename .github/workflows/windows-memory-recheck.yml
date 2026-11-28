@@ -1,0 +1,51 @@
+name: Measure the verified Windows archive
+
+on:
+  push:
+    branches: [rust-browser-alpha-windows-ram-check]
+    paths: [.github/workflows/windows-memory-recheck.yml]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  memory:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v8
+        with:
+          name: rust-browser-windows-x86_64
+          run-id: '46134027071'
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify and extract both browser archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          archive=rust-browser-0.1.0-alpha-windows-x86_64.zip
+          gh release download v0.1.0-alpha --repo "$GITHUB_REPOSITORY" --pattern "$archive" --pattern "$archive.sha256" --dir baseline
+          for build in baseline candidate; do
+            python scripts/verify_sha256.py "$build/$archive"
+            python -m zipfile -e "$build/$archive" "$build"
+          done
+          python scripts/verify_sha256.py candidate/rust-browser-0.1.0-alpha-windows-x86_64-setup.exe
+      - run: python -m pip install psutil==7.2.2
+      - name: Compare the Windows builds in a normal desktop window
+        run: python benchmarks/native_memory.py candidate/rust-browser/rust-browser.exe --baseline baseline/rust-browser/rust-browser.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-native-memory
+          path: dist/
+          if-no-files-found: warn
