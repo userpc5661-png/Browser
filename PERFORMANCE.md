@@ -11,3 +11,7 @@ The engineering targets are idle memory below 60 MB, memory below 100 MB on a si
 These are eviction budgets for Servo's HTTP caches. They place no limit on the JavaScript heap, textures, temporary allocations, operating-system buffers, or live tab state. Background WebViews use Servo's visibility-based throttling in every mode. The alpha avoids automatic discarding because restoration must preserve or warn about unsaved state. The native loop remains event driven and the new-tab page uses bundled resources.
 
 Release builds request thin LTO. PGO, renderer and allocator profiling, image-cache changes, refresh-rate validation, and per-tab memory attribution require measurements on the product build.
+
+## Baseline dependency and binary sizes
+
+The resolved Linux x86-64 ServoShell release graph contains 786 unique packages including the shell, counting normal dependency edges. The same graph includes both the rendering stack and default media support. This is an inventory of the locked graph, not a measurement of bytes retained by the linker. The official Servo Linux executable is 135,487,360 bytes before compression. Its release archive is 49,428,700 bytes. Product binary size and symbol-level size contributors are measured separately when the product build is available.

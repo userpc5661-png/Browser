@@ -4,7 +4,7 @@ Use Git, Python 3.11 or later, uv, and rustup. The Servo checkout selects Rust 1
 
 ## Linux x86-64
 
-On Ubuntu, Servo's bootstrap uses apt to install dependencies. On Fedora use its dnf bootstrap. For Arch, follow the package instructions in the Servo Book.
+On Ubuntu, install the extra test tools with `sudo apt-get install -y libfontconfig-dev xvfb xauth xdotool`. Servo's bootstrap installs the engine dependencies. On Fedora use its dnf bootstrap. For Arch, follow the package instructions in the Servo Book.
 
 ```bash
 git clone https://github.com/userpc5661-png/Browser.git
@@ -16,7 +16,9 @@ cd ../..
 python3 scripts/build.py
 .build/servo/target/release/servoshell https://example.com/
 .build/servo/target/release/servoshell --private
+python3 -m pip install pillow==12.2.0
 xvfb-run -a python3 tests/smoke.py .build/servo/target/release/servoshell
+xvfb-run -a python3 tests/native_linux.py .build/servo/target/release/servoshell
 python3 scripts/package.py
 ```
 

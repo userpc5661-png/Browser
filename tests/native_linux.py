@@ -31,12 +31,16 @@ def wait_for_window(process, title):
 
 def test_browser(executable, profile, fixture, output):
     with (output / "native-linux.log").open("wb") as log, subprocess.Popen(
-        [str(executable), "--config-dir", str(profile), fixture],
+        [str(executable), "--config-dir", str(profile)],
         stdout=log, stderr=subprocess.STDOUT,
     ) as process:
         try:
-            window = wait_for_window(process, "^Script executed .* Rust Browser$")
+            window = wait_for_window(process, "^New Tab .* Rust Browser$")
             x11("windowfocus", "--sync", window)
+            x11("key", "--clearmodifiers", "ctrl+l")
+            x11("type", "--clearmodifiers", fixture)
+            x11("key", "Return")
+            wait_for_window(process, "^Script executed .* Rust Browser$")
             x11("key", "--clearmodifiers", "ctrl+t")
             wait_for_window(process, "^New Tab .* Rust Browser$")
             x11("key", "--clearmodifiers", "ctrl+l")
@@ -59,7 +63,7 @@ def test_browser(executable, profile, fixture, output):
     assert set(snapshot["history"]) == {fixture, fixture + "?next=1"}
     assert snapshot["session"] == [fixture, fixture + "?next=1"]
     (output / "native-linux.json").write_text(json.dumps({
-        "passed": ["open tab", "address navigation", "close tab", "reopen tab", "persist profile"],
+        "passed": ["offline startup", "open tab", "address navigation", "close tab", "reopen tab", "persist profile"],
     }, indent=2) + "\n")
 
 

@@ -13,3 +13,7 @@ Each tab wraps a Servo WebView. The tab strip changes display order in the shell
 A versioned, size-bounded JSON file stores search preferences, cache policy, bookmarks, history, recent tabs, and saved session URLs. File locks prevent concurrent shell writers. Saves write a temporary file and atomically replace the snapshot. History is buffered in memory until a profile save or ordinary shutdown. HTTP/HTTPS URLs are stripped of user info and fragments before storage. Servo manages cookies and other website storage independently.
 
 Private browsing launches another copy of the executable with no regular Servo storage directory and no shell profile writer. The shell suppresses a disk HTTP cache for temporary storage. The WebView resource delegate applies a bounded domain list to non-document requests.
+
+## Evaluated filtering library
+
+[adblock-rust](https://github.com/brave/adblock-rust) is MPL-2.0 and supports ABP-style request rules, cosmetic rules, an optional public-suffix resolver, and a single-thread matching optimization. Servo's request hook exposes the destination and referrer needed for network rule matching. The alpha uses bounded hostname matching to keep the native resource callback small and to avoid adding another domain resolver. ABP compatibility, cosmetic filtering, and large production lists require dedicated integration and measured request latency.

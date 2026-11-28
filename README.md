@@ -11,4 +11,6 @@ The product source is a small overlay on [Servo 0.8.0](https://github.com/servo/
 - [Performance targets](PERFORMANCE.md) and [benchmark instructions](BENCHMARKS.md)
 - [Limitations](LIMITATIONS.md), [progress](PROGRESS.md), and [priorities](TASKS.md)
 
+Use Ctrl+L to focus the address bar, Ctrl+T to open a tab, Ctrl+W to close it, and Ctrl+Shift+T to reopen the most recently closed HTTP(S) page. The tab context menu duplicates or moves a tab. F11 toggles browser fullscreen.
+
 The release workflow publishes a prerelease only after the tagged Windows and Linux jobs have built and tested both packages. See [Releases](https://github.com/userpc5661-png/Browser/releases).

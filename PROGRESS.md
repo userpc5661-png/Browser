@@ -14,3 +14,9 @@
 - Linux `cargo check` completed successfully with Servo's `default_base` features before the dependency backports. It does not produce a linked executable.
 - Traced the repeated Windows source-preparation failure to patch line endings. The preparation script now feeds LF bytes to Git on all platforms, with an LF checkout attribute for the patch.
 - Resolved audited dependency updates in the lockfile. This removes WebDriver's unused cookie 0.16 dependency, upgrades the SQLite binder to use the patched SQLite release, and ports Servo's upstream RSA fix. These changes await the new CI scan and build verification.
+
+- Local Linux `cargo check` completed with the audited lockfile using the upstream `default_base` feature set. Clippy also completed. It reported that file locking requires Rust 1.89 while the upstream workspace metadata still declares 1.88. The project builds with the pinned toolchain 1.99.1.
+- CI on the audited branch passed unit tests, formatting, lint, dependency scanning, and Cargo Deny's license check. The dependency audit reported 13 nonblocking warnings.
+- Ran all six official Servo baseline checks on Linux in both headless and X11 modes. Captured renderer output, profile-neutral benchmark data, and public landing-page observations under `benchmarks/`.
+- Added a distinct Windows installer identity, staged portable-binary launch verification, and checksums for each package. The Linux and Windows release jobs reached native compilation.
+- Corrected the no-argument launcher to open the bundled New Tab page. The native GUI test now starts without a URL and verifies offline startup before entering the fixture address. ServoShell's minimum-version metadata now reflects its file-locking API.

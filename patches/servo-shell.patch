@@ -602,9 +602,18 @@ index 210b14b..0eea7b7 100644
      # See the comment above `bincode` entry in Cargo.toml.
      "RUSTSEC-2025-0141",
 diff --git a/ports/servoshell/Cargo.toml b/ports/servoshell/Cargo.toml
-index f5a6577..7044494 100644
+index f5a6577..f631966 100644
 --- a/ports/servoshell/Cargo.toml
 +++ b/ports/servoshell/Cargo.toml
+@@ -6,7 +6,7 @@ authors.workspace = true
+ license.workspace = true
+ edition.workspace = true
+ publish = false
+-rust-version.workspace = true
++rust-version = "1.89"
+ repository.workspace = true
+ description.workspace = true
+ 
 @@ -27,10 +27,10 @@ workspace = true
  winresource = { workspace = true }
  
@@ -1338,7 +1347,7 @@ index d10930e..57f6ec0 100644
  
  fn is_localhost(s: &str) -> bool {
 diff --git a/ports/servoshell/prefs.rs b/ports/servoshell/prefs.rs
-index 236106c..a45a06e 100644
+index 236106c..e634892 100644
 --- a/ports/servoshell/prefs.rs
 +++ b/ports/servoshell/prefs.rs
 @@ -71,6 +71,7 @@ pub(crate) struct ServoShellPreferences {
@@ -1408,6 +1417,17 @@ index 236106c..a45a06e 100644
      /// Define a custom filter for traces. Overrides `SERVO_TRACING` if set.
      #[bpaf(long("tracing-filter"), argument("FILTER"))]
      tracing_filter: Option<String>,
+@@ -583,8 +585,8 @@ struct CmdArgs {
+     zealous_gc: bool,
+ 
+     /// The url we should load.
+-    #[bpaf(positional("URL"), fallback(String::from("https://www.servo.org")))]
+-    url: String,
++    #[bpaf(positional("URL"))]
++    url: Option<String>,
+ }
+ 
+ fn update_preferences_from_command_line_arguments(
 @@ -678,16 +680,25 @@ fn parse_arguments_helper(args_without_binary: Args) -> ArgumentParsingResult {
          return ArgumentParsingResult::ContentProcess(content_process);
      }
@@ -1437,7 +1457,13 @@ index 236106c..a45a06e 100644
      if let Some(ref time_profiler_trace_path) = cmd_args.profiler_trace_path {
          let mut path = PathBuf::from(time_profiler_trace_path);
          path.pop();
-@@ -724,6 +735,7 @@ fn parse_arguments_helper(args_without_binary: Args) -> ArgumentParsingResult {
+@@ -719,11 +730,12 @@ fn parse_arguments_helper(args_without_binary: Args) -> ArgumentParsingResult {
+     }
+ 
+     let servoshell_preferences = ServoShellPreferences {
+-        url: Some(cmd_args.url),
++        url: cmd_args.url,
+         no_native_titlebar: cmd_args.no_native_titlebar,
          device_pixel_ratio_override: cmd_args.device_pixel_ratio,
          clean_shutdown: cmd_args.clean_shutdown,
          headless: cmd_args.headless,
