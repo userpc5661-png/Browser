@@ -35,3 +35,5 @@
 - The audited Linux product decoded and played a local VP8 WebM using GStreamer. YouTube's public landing page failed with a connection error in this environment.
 
 - Confirmed that Servo's built-in memory report generates live heap and process measurements. Its Linux PSS counter was scaled incorrectly. Corrected the KiB conversion and added access to the report from the native menu.
+
+- Commit `aab3636` passed native Windows and Linux release builds, smoke tests, and packaging in [CI](https://github.com/userpc5661-png/Browser/actions/runs/46110984336). Linux also passed offline startup, native tab and profile tests, strict TLS rejection, and the kernel-backed PSS check. The Windows job produced a portable ZIP and an unsigned setup EXE.

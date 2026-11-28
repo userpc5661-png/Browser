@@ -39,3 +39,7 @@ The product reached the public landing pages for Example, Wikipedia, Google, Git
 ## Linux memory attribution
 
 Run `xvfb-run -a python3 benchmarks/linux_memory_profile.py /path/to/rust-browser` to sample the primary browser process's idle PSS under the same display environment. In the first development snapshot on Debian 13, headed idle PSS was 325.93 MiB and headless idle PSS was 161.12 MiB. Anonymous pages grew from 70.36 MiB to 209.64 MiB. File-backed and shared mappings also grew. The result points to anonymous allocations as the largest part of the headed increase. It does not identify the allocating subsystem. [Raw profile](benchmarks/rust-browser-f8ecf15-linux-memory-profile.json)
+
+## Cross-platform release candidate
+
+[Linux report](benchmarks/rust-browser-aab3636-linux-benchmark.json) and [Windows report](benchmarks/rust-browser-aab3636-windows-benchmark.json) record the CI build of `aab3636`. Warm medians were 306.55 ms and 333.27 ms, respectively. Idle memory was 345.70 MiB PSS on Linux and 150.36 MiB USS on Windows. With one fixture context, memory was 391.48 MiB PSS and 172.93 MiB USS. The OS memory metrics use different accounting. Both recorded results exceeded the RAM targets.
